@@ -35,8 +35,30 @@ function App() {
             and connect with honey sellers.
           </p>
         </section>
-      </main>
-    </div>
+
+        <section className="about-preview">
+          <div className="section-container">
+            <h2>What is HoneyFinder?</h2>
+
+            <p>
+              HoneyFinder is a platform designed to connect consumers
+              with local beekeepers, honey producers, and independent
+              sellers.
+            </p>
+
+            <p>
+              Our goal is to make it easier for people to discover
+              honey products, learn about their sources, and connect
+              directly with the people who produce and sell them.
+            </p>
+
+            <a href="/about" className="learn-more">
+              Learn More About HoneyFinder
+            </a>
+              </div>
+          </section>
+        </main>
+      </div>
   )
 }
 
