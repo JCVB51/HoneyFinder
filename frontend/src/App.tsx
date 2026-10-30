@@ -11,9 +11,9 @@ function App() {
 
           <nav className="site-nav" aria-label="Main navigation">
             <a href="/">Home</a>
-            <a href="/about">About</a>
             <a href="/how-it-works">How It Works</a>
             <a href="/for-sellers">For Sellers</a>
+            <a href="/about">About</a>
           </nav>
 
           <button
