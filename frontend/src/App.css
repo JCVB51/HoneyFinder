@@ -3,6 +3,8 @@
 
 .app {
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Navigation */
@@ -247,5 +249,43 @@
 
   .information-page {
     padding-top: 40px;
+  }
+}
+
+
+/* Footer */
+
+.site-footer {
+  background-color: #49320d;
+  color: #fffaf0;
+  margin-top: auto;
+}
+
+.footer-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 22px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.footer-brand {
+  color: #f0c45b;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.footer-status {
+  color: #e0d2b9;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .footer-container {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
   }
 }

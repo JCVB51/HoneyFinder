@@ -49,6 +49,16 @@ function App() {
           <Route path="/for-sellers" element={<ForSellers />} />
           <Route path="/about" element={<About />} />
         </Routes>
+
+        
+        <footer className="site-footer">
+          <div className="footer-container">
+            <span className="footer-brand">HoneyFinder</span>
+            <span className="footer-status">
+              Website Prototype — Work in Progress
+            </span>
+          </div>
+        </footer>
       </div>
     </BrowserRouter>
   )
