@@ -1,0 +1,291 @@
+
+/* Main layout */
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Navigation */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background-color: #e9bc55;
+  border-bottom: 1px solid #d4a541;
+}
+
+.header-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 40px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.site-logo {
+  color: #49320d;
+  font-size: 28px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 30px;
+}
+
+.site-nav a {
+  color: #654815;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav a:hover {
+  color: #302719;
+}
+
+.site-nav a.active {
+  color: #302719;
+  border-bottom: 2px solid #302719;
+  padding-bottom: 4px;
+}
+
+.nav-placeholder {
+  color: #6b5735;
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sign-in-button {
+  padding: 11px 22px;
+  border: none;
+  border-radius: 6px;
+  background-color: #a66a16;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sign-in-button:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+/* Work in Progress banner */
+
+.wip-banner {
+  background-color: #fff2cf;
+  color: #614409;
+  border-bottom: 1px solid #e9d49e;
+  padding: 9px 24px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.wip-banner strong {
+  font-weight: 700;
+}
+
+/* Homepage hero */
+
+.hero {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 90px 24px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 48px;
+  margin: 0 0 20px;
+  color: #302719;
+}
+
+.hero p {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #625b50;
+  margin: 0;
+}
+
+/* Homepage About section */
+
+.about-preview {
+  background-color: #f5ecd6;
+  border-top: 1px solid #e5dbc3;
+  padding: 65px 24px;
+}
+
+.section-container {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.about-preview h2 {
+  font-size: 34px;
+  color: #302719;
+  margin: 0 0 24px;
+}
+
+.about-preview p {
+  max-width: 850px;
+  font-size: 17px;
+  line-height: 1.8;
+  color: #625b50;
+  margin: 0 0 18px;
+}
+
+.learn-more {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 22px;
+  background-color: #a66a16;
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+.learn-more:hover {
+  background-color: #80500b;
+}
+
+/* Informational pages */
+
+.information-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 60px 24px 100px;
+}
+
+.page-intro {
+  text-align: center;
+  margin-bottom: 50px;
+}
+
+.page-intro h1 {
+  font-size: 42px;
+  color: #302719;
+  margin: 0 0 20px;
+}
+
+.page-intro p {
+  font-size: 18px;
+  color: #625b50;
+  line-height: 1.7;
+}
+
+.info-section {
+  padding: 28px 0;
+  border-bottom: 1px solid #e5dbc3;
+}
+
+.info-section h2 {
+  font-size: 26px;
+  color: #80500b;
+  margin: 0 0 14px;
+}
+
+.info-section p {
+  font-size: 17px;
+  line-height: 1.8;
+  color: #625b50;
+}
+
+.placeholder-note {
+  font-style: italic;
+  font-size: 15px !important;
+  color: #8b7a5d !important;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+  .header-container {
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .site-nav {
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero {
+    padding: 65px 24px;
+  }
+
+  .hero h1 {
+    font-size: 34px;
+  }
+
+  .about-preview {
+    padding: 45px 24px;
+  }
+
+  .about-preview h2 {
+    font-size: 28px;
+  }
+
+  .page-intro h1 {
+    font-size: 32px;
+  }
+
+  .information-page {
+    padding-top: 40px;
+  }
+}
+
+
+/* Footer */
+
+.site-footer {
+  background-color: #49320d;
+  color: #fffaf0;
+  margin-top: auto;
+}
+
+.footer-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 22px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.footer-brand {
+  color: #f0c45b;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.footer-status {
+  color: #e0d2b9;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .footer-container {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+  }
+}
