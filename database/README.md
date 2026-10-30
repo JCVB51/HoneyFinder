@@ -136,7 +136,7 @@ an invalid radius returns a `400` response:
 curl -i "http://127.0.0.1:3002/sellers/near?zip=93301&miles=bad"
 ```
 
-when PostgreSQL was stopped the health endpoint returned `503` and seller requests returned a handled `500` response 
+when PostgreSQL was stopped the health endpoint returned `503` and seller requests returned a handled `500` response
 after PostgreSQL was started again the health endpoint returned `200` and the API reconnected successfully
 
 ## Current limits
@@ -151,7 +151,7 @@ this is still a local prototype so:
 
 please remember to replace all `YOUR_...` values with your own local database settings
 
-use your own PostgreSQL username and password, the password belongs only in your local `.env` file 
+use your own PostgreSQL username and password, the password belongs only in your local `.env` file
 do not put it in GitHub, the README or the `psql` commands
 
 the `psql` commands will ask for your password when they run
