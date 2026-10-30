@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 
 function Home() {
   return (
@@ -26,9 +27,9 @@ function Home() {
             directly with the people who produce and sell them.
           </p>
 
-          <a href="/about" className="learn-more">
+          <Link to="/about" className="learn-more">
             Learn More About HoneyFinder
-          </a>
+          </Link>
         </div>
       </section>
     </main>

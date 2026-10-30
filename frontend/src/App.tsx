@@ -1,64 +1,56 @@
+import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
+import Home from './pages/home'
+import HowItWorks from './pages/how-it-works'
+import GettingStarted from './pages/getting-started'
+import ForSellers from './pages/for-sellers'
+import About from './pages/about'
 import './App.css'
 
 function App() {
   return (
-    <div className="app">
-      <header className="site-header">
-        <div className="header-container">
-          <a href="/" className="site-logo">
-            HoneyFinder
-          </a>
+    <BrowserRouter>
+      <div className="app">
+        <header className="site-header">
+          <div className="header-container">
+            <NavLink to="/" className="site-logo">
+              HoneyFinder
+            </NavLink>
 
-          <nav className="site-nav" aria-label="Main navigation">
-            <a href="/">Home</a>
-            <a href="/how-it-works">How It Works</a>
-            <a href="/for-sellers">For Sellers</a>
-            <a href="/about">About</a>
-          </nav>
+            <nav className="site-nav" aria-label="Main navigation">
+              <NavLink to="/" end>Home</NavLink>
+              <NavLink to="/how-it-works">How It Works</NavLink>
+              <NavLink to="/getting-started">Getting Started</NavLink>
+              <NavLink to="/for-sellers">For Sellers</NavLink>
+              <NavLink to="/about">About</NavLink>
+            </nav>
 
-          <button
-            className="sign-in-button"
-            type="button"
-            disabled
-            title="Sign in is not available in this prototype"
-          >
-            Sign In
-          </button>
+            <button
+              className="sign-in-button"
+              type="button"
+              disabled
+              title="Sign in is not available in this prototype"
+            >
+              Sign In
+            </button>
+          </div>
+        </header>
+
+        <div className="wip-banner" role="status">
+            <strong>Work in Progress (WIP):</strong> HoneyFinder is currently
+            under development. Information, features, and page layouts are
+            subject to change. Some features described on this website are
+            not yet available.
         </div>
-      </header>
 
-      <main>
-        <section className="hero">
-          <h1>Find Local Honey Near You</h1>
-          <p>
-            Discover local beekeepers, explore honey products,
-            and connect with honey sellers.
-          </p>
-        </section>
-
-        <section className="about-preview">
-          <div className="section-container">
-            <h2>What is HoneyFinder?</h2>
-
-            <p>
-              HoneyFinder is a platform designed to connect consumers
-              with local beekeepers, honey producers, and independent
-              sellers.
-            </p>
-
-            <p>
-              Our goal is to make it easier for people to discover
-              honey products, learn about their sources, and connect
-              directly with the people who produce and sell them.
-            </p>
-
-            <a href="/about" className="learn-more">
-              Learn More About HoneyFinder
-            </a>
-              </div>
-          </section>
-        </main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/getting-started" element={<GettingStarted />} />
+          <Route path="/for-sellers" element={<ForSellers />} />
+          <Route path="/about" element={<About />} />
+        </Routes>
       </div>
+    </BrowserRouter>
   )
 }
 
