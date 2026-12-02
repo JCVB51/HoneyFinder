@@ -9,6 +9,7 @@ the mobile app does not connect directly to PostgreSQL, the app sends requests t
 - `02_seed.sql` adds fake ZIP codes and fake sellers
 - `03_search_queries.sql` searches for active sellers near a ZIP code
 - `04_invalid_fk_test.sql` checks that an invalid ZIP code is rejected
+- `05_platform.sql` additive migration: users/sessions, seller status, products, media metadata, favorites, reviews, reports, notifications, admin audit
 
 The data is for local testing and the ZIP coordinates are approximate.
 
@@ -19,8 +20,11 @@ from the project root please run this files in this order:
 ```bash
 psql -h 127.0.0.1 -U YOUR_DB_USER -d YOUR_DB_NAME -f database/01_schema.sql
 psql -h 127.0.0.1 -U YOUR_DB_USER -d YOUR_DB_NAME -f database/02_seed.sql
+psql -h 127.0.0.1 -U YOUR_DB_USER -d YOUR_DB_NAME -f database/05_platform.sql
 psql -h 127.0.0.1 -U YOUR_DB_USER -d YOUR_DB_NAME -f database/03_search_queries.sql
 ```
+
+`05_platform.sql` is forward-only and preserves existing seller IDs and seed rows. It marks existing sellers `status = 'approved'` so public search keeps working.
 
 remember to replace `YOUR_DB_USER` and `YOUR_DB_NAME` with the values from your own database setup
 
@@ -139,6 +143,34 @@ curl -i "http://127.0.0.1:3002/sellers/near?zip=93301&miles=bad"
 when PostgreSQL was stopped the health endpoint returned `503` and seller requests returned a handled `500` response
 after PostgreSQL was started again the health endpoint returned `200` and the API reconnected successfully
 
+## Platform accounts (local fake users)
+
+From `server/`:
+
+```bash
+npm run seed:dev-users
+```
+
+Creates fake `consumer.dev@example.test`, `seller.dev@example.test`, and `admin.dev@example.test` accounts for local testing. Password is printed by the script (local only). Admin cannot be registered through the public API.
+
+API documentation: `server/API.md`
+
+## Isolated API / integration tests
+
+Unit tests in `server/` (`npm test`) do **not** touch PostgreSQL and must stay independent of it.
+
+Integration tests (when you enable them) **must** use a separate database named exactly `honeyfinder_test`. The server test harness refuses to run against `honeyfinder` or any other database name. Do **not** grant `CREATEDB` to the application role (`honeyfinder_app`). Do **not** point destructive tests at the local development database.
+
+A PostgreSQL administrator (superuser) can create the isolated database with:
+
+```bash
+# Run as a PostgreSQL superuser / admin — not as honeyfinder_app.
+# Does not grant CREATEDB to the application role.
+psql -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE honeyfinder_test OWNER honeyfinder_app;"
+```
+
+Then apply schema migrations to `honeyfinder_test` the same way as development (using admin credentials as needed), and point integration-test env at `PGDATABASE=honeyfinder_test` only.
+
 ## Current limits
 
 this is still a local prototype so:
@@ -146,7 +178,8 @@ this is still a local prototype so:
 - The seller data is fake
 - ZIP locations are approximate
 - Production deployment is not complete
-- Automated API testing still needs to be expanded
+- Outbound email and binary image storage require provider configuration
+- Automated API testing still needs expansion beyond unit tests
 - Real seller data has not been added
 
 please remember to replace all `YOUR_...` values with your own local database settings

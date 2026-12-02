@@ -1,66 +1,48 @@
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthProvider'
+import Layout from './components/Layout'
 import Home from './pages/home'
+import Discover from './pages/discover'
+import SellerProfile from './pages/seller-profile'
+import ProductPage from './pages/product'
+import QrInfoPage from './pages/qr'
 import HowItWorks from './pages/how-it-works'
-import GettingStarted from './pages/getting-started'
 import ForSellers from './pages/for-sellers'
 import About from './pages/about'
+import SignIn from './pages/auth/sign-in'
+import CreateAccount from './pages/auth/create-account'
+import ForgotPassword from './pages/auth/forgot-password'
+import ConsumerAccount from './pages/consumer/account'
+import SellerWorkspace from './pages/seller/workspace'
+import AdminReview from './pages/admin/review'
 import './App.css'
 
 function App() {
   return (
-    <BrowserRouter>
-      <div className="app">
-        <header className="site-header">
-          <div className="header-container">
-            <NavLink to="/" className="site-logo">
-              HoneyFinder
-            </NavLink>
-
-            <nav className="site-nav" aria-label="Main navigation">
-              <NavLink to="/" end>Home</NavLink>
-              <NavLink to="/how-it-works">How It Works</NavLink>
-              <NavLink to="/getting-started">Getting Started</NavLink>
-              <NavLink to="/for-sellers">For Sellers</NavLink>
-              <NavLink to="/about">About</NavLink>
-            </nav>
-
-            <button
-              className="sign-in-button"
-              type="button"
-              disabled
-              title="Sign in is not available in this prototype"
-            >
-              Sign In
-            </button>
-          </div>
-        </header>
-
-        <div className="wip-banner" role="status">
-            <strong>Work in Progress (WIP):</strong> HoneyFinder is currently
-            under development. Information, features, and page layouts are
-            subject to change. Some features described on this website are
-            not yet available.
-        </div>
-
+    <AuthProvider>
+      <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/how-it-works" element={<HowItWorks />} />
-          <Route path="/getting-started" element={<GettingStarted />} />
-          <Route path="/for-sellers" element={<ForSellers />} />
-          <Route path="/about" element={<About />} />
+          <Route element={<Layout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/discover" element={<Discover />} />
+            <Route path="/sellers/:sellerId" element={<SellerProfile />} />
+            <Route path="/products/:sellerId/:slug" element={<ProductPage />} />
+            <Route path="/qr/:codeId" element={<QrInfoPage />} />
+            <Route path="/how-it-works" element={<HowItWorks />} />
+            <Route path="/for-sellers" element={<ForSellers />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/getting-started" element={<Navigate to="/how-it-works" replace />} />
+            <Route path="/sign-in" element={<SignIn />} />
+            <Route path="/create-account" element={<CreateAccount />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/account" element={<ConsumerAccount />} />
+            <Route path="/seller" element={<SellerWorkspace />} />
+            <Route path="/admin" element={<AdminReview />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
         </Routes>
-
-        
-        <footer className="site-footer">
-          <div className="footer-container">
-            <span className="footer-brand">HoneyFinder</span>
-            <span className="footer-status">
-              Website Prototype — Work in Progress
-            </span>
-          </div>
-        </footer>
-      </div>
-    </BrowserRouter>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 

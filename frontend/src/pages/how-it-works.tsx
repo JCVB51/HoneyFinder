@@ -1,63 +1,48 @@
+import { Link } from 'react-router-dom'
 
-function HowItWorks() {
+export default function HowItWorks() {
   return (
-    <main className="information-page">
-      <section className="page-intro">
-        <h1>How HoneyFinder Works</h1>
-        <p>
-          HoneyFinder helps consumers discover local honey,
-          learn about available products, and connect directly
-          with beekeepers and honey sellers.
-        </p>
-      </section>
+    <main className="page-shell">
+      <div className="container">
+        <header className="page-intro page-section-enter">
+          <p className="eyebrow">Guide</p>
+          <h1>How HoneyFinder works</h1>
+          <p className="lede">
+            Search by ZIP, explore public seller cards, and follow up directly. HoneyFinder does not
+            process payments or certify honey.
+          </p>
+        </header>
 
-      <section className="info-section">
-        <h2>Find Honey Near You</h2>
-        <p>
-          Search for honey sellers using your location, city,
-          or ZIP code. HoneyFinder is designed to help you
-          discover producers in your area.
-        </p>
-      </section>
+        <div className="info-stack page-section-enter">
+          <section className="info-block">
+            <h2>1. Find honey near you</h2>
+            <p>
+              Enter a 5-digit ZIP and radius. The API returns approved active sellers ordered by
+              distance, with approximate coordinates for the map.
+            </p>
+            <p>
+              <Link to="/discover">Open discovery</Link>
+            </p>
+          </section>
 
-      <section className="info-section">
-        <h2>Explore Sellers and Products</h2>
-        <p>
-          Browse seller profiles to learn more about local
-          producers, their products, availability, and
-          purchasing information.
-        </p>
-      </section>
+          <section className="info-block">
+            <h2>2. Explore sellers and products</h2>
+            <p>
+              Public profiles show descriptions, contact fields when provided, and published
+              products. Origin notes on product and QR pages are seller-provided — not independently
+              verified.
+            </p>
+          </section>
 
-      <section className="info-section">
-        <h2>Ratings and Reviews</h2>
-        <p>
-          Registered users will be able to share ratings
-          and reviews about sellers and products, helping
-          others compare their options.
-        </p>
-      </section>
-
-      <section className="info-section">
-        <h2>Product Information and QR Codes</h2>
-        <p>
-          HoneyFinder QR codes can provide information about
-          honey products, including seller details, product
-          origin, and harvest or batch information when available.
-          These are seller-provided details, not independent
-          product certifications.
-        </p>
-      </section>
-
-      <section className="info-section">
-        <h2>Connect With Sellers</h2>
-        <p>
-          Find out how to contact sellers or purchase their
-          products directly. HoneyFinder does not process payments.
-        </p>
-      </section>
+          <section className="info-block">
+            <h2>3. Save, review, or sell</h2>
+            <p>
+              Signed-in consumers can save sellers and leave reviews. Sellers manage profiles,
+              products, and QR links in the workspace after admin approval.
+            </p>
+          </section>
+        </div>
+      </div>
     </main>
   )
 }
-
-export default HowItWorks
