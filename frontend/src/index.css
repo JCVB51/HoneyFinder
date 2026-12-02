@@ -1,22 +1,133 @@
 :root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #302719;
-  background-color: #fffaf0;
+  /* Surfaces */
+  --hf-black: #050505;
+  --hf-charcoal: #121212;
+  --hf-panel: #1a1a1a;
+  --hf-panel-raised: #222222;
+  --hf-border: #2e2a22;
+  --hf-border-strong: #4a3f2a;
+
+  /* Brand */
+  --hf-gold: #c9a227;
+  --hf-gold-dim: #8a7020;
+  --hf-gold-bright: #e0b93a;
+  --hf-yellow: #d4a84b;
+  --hf-orange: #c45c26;
+  --hf-orange-deep: #9a3f14;
+  --hf-magenta: #e0187a;
+  --hf-magenta-dim: #9a1054;
+
+  /* Text */
+  --hf-cream: #f2e8d5;
+  --hf-cream-muted: #b8ab94;
+  --hf-text: #ebe4d4;
+  --hf-text-dim: #8f8573;
+
+  /* Neon (selective) */
+  --hf-neon-gold: #f0c84a;
+  --hf-focus: #e0187a;
+
+  /* Layout */
+  --hf-max: 1120px;
+  --hf-header-h: 72px;
+  --hf-radius: 2px;
+  --hf-motion: 180ms;
+  --hf-font-display: 'Syne', 'Arial Narrow', sans-serif;
+  --hf-font-body: 'IBM Plex Sans', 'Helvetica Neue', sans-serif;
+
+  color: var(--hf-text);
+  background-color: var(--hf-black);
+  font-family: var(--hf-font-body);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100vh;
+  background: var(--hf-black);
+  color: var(--hf-text);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: var(--hf-gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--hf-gold-bright);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--hf-font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--hf-cream);
+  margin: 0;
+}
+
+p {
+  margin: 0;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hf-focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--hf-magenta-dim);
+  color: var(--hf-cream);
 }

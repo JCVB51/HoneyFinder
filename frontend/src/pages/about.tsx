@@ -1,51 +1,53 @@
+import { Link } from 'react-router-dom'
 
-function About() {
+export default function About() {
   return (
-    <main className="information-page">
-      <section className="page-intro">
-        <h1>About HoneyFinder</h1>
-        <p>
-          HoneyFinder is a platform being developed to help people
-          find honey sellers and products in their area.
-        </p>
-      </section>
+    <main className="page-shell">
+      <div className="container">
+        <header className="page-intro page-section-enter">
+          <p className="eyebrow">About</p>
+          <h1>About HoneyFinder</h1>
+          <p className="lede">
+            A capstone platform for discovering local honey sellers — starting with ZIP search for
+            the Central Valley.
+          </p>
+        </header>
 
-      <section className="info-section">
-        <h2>What Is HoneyFinder?</h2>
-        <p>
-          HoneyFinder is designed to connect people looking to buy honey
-          with local beekeepers, independent producers, and businesses
-          that sell honey.
-        </p>
-        <p>
-          Users will be able to search for sellers, look through their
-          products, and find information about where and how to buy them.
-        </p>
-      </section>
+        <div className="info-stack page-section-enter">
+          <section className="info-block">
+            <h2>What it is</h2>
+            <p>
+              HoneyFinder connects people looking for honey with nearby beekeepers and independent
+              producers. Guests can search and browse without signing in.
+            </p>
+          </section>
 
-      <section className="info-section">
-        <h2>Why HoneyFinder?</h2>
-        <p>
-          Finding local honey isn't always easy. Some sellers have
-          websites or social media pages, while others rely on
-          farmers markets or word of mouth.
-        </p>
-        <p>
-          HoneyFinder aims to put information about these sellers
-          in one place so customers can find and compare their options.
-        </p>
-      </section>
+          <section className="info-block">
+            <h2>Who it is for</h2>
+            <p>
+              Consumers searching by distance, and sellers who want a public presence — from backyard
+              hives to established brands.
+            </p>
+          </section>
 
-      <section className="info-section">
-        <h2>Who Is It For?</h2>
-        <p>
-          HoneyFinder is intended for both people looking to buy honey
-          and people who sell it. This includes individual beekeepers,
-          small producers, farmers, and established honey businesses.
-        </p>
-      </section>
+          <section className="info-block">
+            <h2>Demo scope</h2>
+            <p>
+              Search, map, accounts, favorites, seller workspace, products, QR pages, and admin
+              review use the live API. Origin notes are seller-provided. Email, payments, and image
+              upload are out of scope here.
+            </p>
+            <p className="info-actions">
+              <Link to="/discover" className="btn btn-primary btn-sm">
+                Try discovery
+              </Link>
+              <Link to="/how-it-works" className="btn btn-ghost btn-sm">
+                How it works
+              </Link>
+            </p>
+          </section>
+        </div>
+      </div>
     </main>
   )
 }
-
-export default About
