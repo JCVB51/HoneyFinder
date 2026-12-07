@@ -13,7 +13,7 @@
   position: sticky;
   top: 0;
   z-index: 1000;
-  background-color: #e9bc55;
+  background-color: #dfb450;
   border-bottom: 1px solid #d4a541;
 }
 
@@ -256,7 +256,7 @@
 /* Footer */
 
 .site-footer {
-  background-color: #49320d;
+  background-color: #5f3e09;
   color: #fffaf0;
   margin-top: auto;
 }
@@ -287,5 +287,155 @@
     flex-direction: column;
     text-align: center;
     padding: 20px;
+  }
+}
+
+
+/* ==========================================
+   Homepage - Hero Section
+   ========================================== */
+
+.home-page .hero {
+  max-width: none;
+  width: 100%;
+  padding: 32px 24px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.home-page .hero h1 {
+  font-size: 30px;
+  font-weight: 500;
+  margin: 0 0 14px;
+}
+
+.home-page .hero p {
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Hero Navigation Buttons */
+
+.home-page .hero-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.home-page .hero-button {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-page .hero-button.primary {
+  background-color: #a66a16;
+  color: white;
+  border: 1px solid #a66a16;
+}
+
+.home-page .hero-button.secondary {
+  background-color: transparent;
+  color: #80500b;
+  border: 1px solid #a66a16;
+}
+
+.home-page .hero-button.primary:hover {
+  background-color: #80500b;
+}
+
+.home-page .hero-button.secondary:hover {
+  background-color: #f5ecd6;
+}
+
+/* ==========================================
+   Homepage - What is HoneyFinder?
+   ========================================== */
+
+.home-page .about-preview {
+  padding: 26px 18px 24px;
+}
+
+.home-page .about-preview h2 {
+  font-size: 21px;
+  font-weight: 500;
+  margin: 0 0 20px;
+}
+
+.home-page .about-preview p {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+/* Existing Learn More button is unchanged */
+
+
+/* ==========================================
+   Homepage - Who Is HoneyFinder For?
+   ========================================== */
+
+.home-page .audience-section {
+  background-color: #fff9ef;
+  padding: 22px 18px 16px;
+}
+
+.home-page .audience-section h2 {
+  font-size: 21px;
+  font-weight: 500;
+  color: #302719;
+  text-align: center;
+  margin: 0 0 16px;
+}
+
+.home-page .audience-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-page .audience-card {
+  padding: 14px;
+  border: 1px solid #e5dbc3;
+  border-radius: 15px;
+  background-color: #fff9ef;
+}
+
+.home-page .audience-card h3 {
+  font-size: 18px;
+  font-weight: 500;
+  color: #302719;
+  margin: 0 0 12px;
+}
+
+.home-page .audience-card p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #625b50;
+  margin: 0;
+}
+
+/* ==========================================
+   Homepage - Mobile Responsiveness
+   ========================================== */
+
+@media (max-width: 768px) {
+  .home-page .hero {
+    padding: 32px 18px;
+  }
+
+  .home-page .hero h1 {
+    font-size: 28px;
+  }
+
+  .home-page .audience-grid {
+    grid-template-columns: 1fr;
   }
 }
