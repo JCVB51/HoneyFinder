@@ -1,15 +1,17 @@
 // API client: every network call the app makes goes through here.
-// Keeping this separate from the screens means that screens never build URLs or parse HTTP errors themselves, and that if the API changes, only this file changes
+// Screens never build URLs or parse HTTP errors themselves.
 
 import { API_URL } from "./config";
 
-// Shapes of the JSON the server returns (see server/src/index.js).
 export type Seller = {
   id: number;
   name: string;
-  zip: string; // the seller's public ZIP code
-  lat: number; // approximate public location (storefront? not an exact apiary location)
+  zip: string;
+  lat: number;
   lng: number;
+  description?: string | null;
+  publicPhone?: string | null;
+  websiteUrl?: string | null;
 };
 
 export type NearbySeller = Seller & { miles: number };
@@ -17,16 +19,48 @@ export type NearbySeller = Seller & { miles: number };
 export type NearbyResult = {
   center: { zip: string; lat: number; lng: number };
   radiusMiles: number;
-  sellers: NearbySeller[]; // nearest first
+  sellers: NearbySeller[];
+};
+
+export type ProductSummary = {
+  id: number;
+  slug: string;
+  publicCode: string;
+  title: string;
+  honeyType: string | null;
+  availabilityNotes: string | null;
+};
+
+export type Product = {
+  id: number;
+  sellerId: number;
+  slug: string;
+  publicCode: string;
+  title: string;
+  description: string;
+  honeyType?: string | null;
+  status: string;
+  availabilityNotes?: string | null;
+  floralSource?: string | null;
+  harvestNotes?: string | null;
+  originNotes?: string | null;
+  batchCode?: string | null;
+  originDisclaimer?: string;
+};
+
+export type QrResult = {
+  product: Product & { publicPath: string };
+  seller: { id: number; name: string; zip: string };
+  originDisclaimer: string;
 };
 
 const TIMEOUT_MS = 8000;
 
-// Fetches JSON from the API and turns every failure into an Error whose message is safe to show the user (SRS 22.4: users should know whether an action succeeded or failed).
-async function getJson<T>(path: string): Promise<T> {
-  // Give up after TIMEOUT_MS instead of leaving the user waiting forever if the server is unreachable (SRS 24.2).
+async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener("abort", onAbort);
 
   let res: Response;
   try {
@@ -35,23 +69,50 @@ async function getJson<T>(path: string): Promise<T> {
     throw new Error(`Can't reach the HoneyFinder server at ${API_URL}. Is it running?`);
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
   }
 
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    // The server sends { error: "..." } for 400/404/500 responses.
     throw new Error(body?.error ?? `Request failed (HTTP ${res.status})`);
   }
   return body as T;
 }
 
-// All active sellers, for the initial map pins.
-export async function fetchSellers(): Promise<Seller[]> {
-  const data = await getJson<{ sellers: Seller[] }>("/sellers");
+export async function fetchSellers(signal?: AbortSignal): Promise<Seller[]> {
+  const data = await getJson<{ sellers: Seller[] }>("/sellers", signal);
   return data.sellers;
 }
 
-// Sellers within `miles` of a ZIP code. Distance is computed by the database, not on the device.
-export function fetchSellersNear(zip: string, miles: number): Promise<NearbyResult> {
-  return getJson<NearbyResult>(`/sellers/near?zip=${encodeURIComponent(zip)}&miles=${miles}`);
+export function fetchSellersNear(
+  zip: string,
+  miles: number,
+  signal?: AbortSignal,
+): Promise<NearbyResult> {
+  return getJson<NearbyResult>(
+    `/sellers/near?zip=${encodeURIComponent(zip)}&miles=${miles}`,
+    signal,
+  );
+}
+
+export function fetchSeller(id: number, signal?: AbortSignal) {
+  return getJson<{ seller: Seller; originDisclaimer: string }>(`/sellers/${id}`, signal);
+}
+
+export function fetchSellerProducts(id: number, signal?: AbortSignal) {
+  return getJson<{ products: ProductSummary[]; pagination: unknown }>(
+    `/sellers/${id}/products`,
+    signal,
+  );
+}
+
+export function fetchProduct(sellerId: number, slug: string, signal?: AbortSignal) {
+  return getJson<{ product: Product; seller: { id: number; name: string } }>(
+    `/products/${sellerId}/${encodeURIComponent(slug)}`,
+    signal,
+  );
+}
+
+export function fetchQr(code: string, signal?: AbortSignal) {
+  return getJson<QrResult>(`/qr/${encodeURIComponent(code)}`, signal);
 }
