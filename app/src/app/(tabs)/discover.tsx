@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Keyboard,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -86,6 +87,7 @@ export default function DiscoverScreen() {
     area: null,
   });
   const [sellers, setSellers] = useState<(Seller | NearbySeller)[]>([]);
+  const [locationSellers, setLocationSellers] = useState<Seller[] | null>(null);
   const [busy, setBusy] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [invalidZip, setInvalidZip] = useState(false);
@@ -145,6 +147,7 @@ export default function DiscoverScreen() {
   function loadArea(area: SearchArea | null) {
     releaseSearchFit();
     setSellers([]);
+    setLocationSellers(null);
     setSelectedId(null);
     setInvalidZip(false);
     setLoadError(null);
@@ -178,7 +181,13 @@ export default function DiscoverScreen() {
     camera.current?.flyTo({ center, zoom: 12, duration: 800 });
   }
 
+  function closePicker() {
+    setLocationSellers(null);
+  }
+
   function openSeller(s: Seller) {
+    closePicker();
+    focusSeller(s);
     router.push({ pathname: "/sellers/[id]", params: { id: String(s.id) } });
   }
 
@@ -332,11 +341,14 @@ export default function DiscoverScreen() {
               data={pinData}
               onPress={(e) => {
                 const props = e.nativeEvent.features[0]?.properties;
-                if (!props?.id) return;
-                const seller = sellers.find((s) => s.id === Number(props.id));
-                if (seller) {
-                  focusSeller(seller);
-                  openSeller(seller);
+                const pin = sellers.find((s) => s.id === Number(props?.id));
+                if (!pin) return;
+
+                const matches = sellers.filter((s) => s.lat === pin.lat && s.lng === pin.lng);
+                if (matches.length > 1) {
+                  setLocationSellers(matches);
+                } else {
+                  openSeller(pin);
                 }
               }}
             >
@@ -393,10 +405,7 @@ export default function DiscoverScreen() {
                     selected && styles.listItemSelected,
                     pressed && styles.listItemPressed,
                   ]}
-                  onPress={() => {
-                    focusSeller(item);
-                    openSeller(item);
-                  }}
+                  onPress={() => openSeller(item)}
                   onLongPress={() => focusSeller(item)}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.name}, ZIP ${item.zip}`}
@@ -418,6 +427,45 @@ export default function DiscoverScreen() {
           />
         </View>
       ) : null}
+
+      {locationSellers && (
+        <Modal transparent animationType="fade" onRequestClose={closePicker}>
+          <View style={styles.pickerBackdrop}>
+            <Pressable
+              accessible={false}
+              style={StyleSheet.absoluteFill}
+              onPress={closePicker}
+            />
+            <View style={styles.pickerPanel} accessibilityViewIsModal>
+              <Text accessibilityRole="header" style={styles.pickerTitle}>
+                Sellers at this location
+              </Text>
+              <FlatList
+                data={locationSellers}
+                keyExtractor={(seller) => String(seller.id)}
+                renderItem={({ item }) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityHint="Opens seller profile"
+                    onPress={() => openSeller(item)}
+                    style={({ pressed }) => [styles.listItem, pressed && styles.listItemPressed]}
+                  >
+                    <Text style={[styles.listItemBody, styles.listName]}>{item.name}</Text>
+                    <Text accessible={false} style={styles.listChevron}>›</Text>
+                  </Pressable>
+                )}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={closePicker}
+                style={({ pressed }) => [styles.pickerClose, pressed && styles.listItemPressed]}
+              >
+                <Text style={styles.ghostBtnText}>Close</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -570,6 +618,34 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
     gap: spacing.md,
+  },
+  pickerBackdrop: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: spacing.lg,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+  },
+  pickerPanel: {
+    width: "100%",
+    maxWidth: 440,
+    maxHeight: "75%",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radii.control,
+    overflow: "hidden",
+  },
+  pickerTitle: {
+    ...typography.display,
+    fontSize: 20,
+    color: colors.text,
+    padding: spacing.lg,
+  },
+  pickerClose: {
+    minHeight: touchMin,
+    justifyContent: "center",
+    alignItems: "center",
   },
   listItemSelected: {
     backgroundColor: colors.surface,
