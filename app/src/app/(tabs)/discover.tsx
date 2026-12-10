@@ -17,6 +17,8 @@ import {
   Camera,
   GeoJSONSource,
   Layer,
+  type CameraBoundsStop,
+  type CameraCenterStop,
   type CameraRef,
   type InitialViewState,
 } from "@maplibre/maplibre-react-native";
@@ -37,7 +39,11 @@ const RADII = [5, 10, 25, 50];
 type SearchArea = { zip: string; radius: number };
 type ViewMode = "map" | "list" | "split";
 
-function searchResultView({ sellers, center, radiusMiles }: NearbyResult): InitialViewState {
+function searchResultView({
+  sellers,
+  center,
+  radiusMiles,
+}: NearbyResult): CameraBoundsStop | CameraCenterStop {
   if (sellers.length === 0) {
     return { center: [center.lng, center.lat], zoom: radiusMiles > 25 ? 8 : 10 };
   }
@@ -60,12 +66,18 @@ function searchResultView({ sellers, center, radiusMiles }: NearbyResult): Initi
 
   return {
     bounds: [west, south, east, north],
-    padding: { top: 24, right: 24, bottom: 24, left: 24 },
+    // Leave room for MapLibre's attribution along the bottom edge.
+    padding: { top: 24, right: 24, bottom: 48, left: 24 },
   };
 }
 
 export default function DiscoverScreen() {
   const camera = useRef<CameraRef>(null);
+  const fittedResults = useRef<CameraBoundsStop | null>(null);
+
+  function releaseSearchFit() {
+    fittedResults.current = null;
+  }
 
   const [zip, setZip] = useState("");
   const [radius, setRadius] = useState(10);
@@ -113,6 +125,7 @@ export default function DiscoverScreen() {
           if (controller.signal.aborted) return;
           setSellers(result.sellers);
           const nextView = searchResultView(result);
+          fittedResults.current = "bounds" in nextView ? nextView : null;
           setMapView(nextView);
           await camera.current?.setStop({ ...nextView, easing: "fly", duration: 800 });
         } else {
@@ -130,6 +143,7 @@ export default function DiscoverScreen() {
   }, [request]);
 
   function loadArea(area: SearchArea | null) {
+    releaseSearchFit();
     setSellers([]);
     setSelectedId(null);
     setInvalidZip(false);
@@ -157,6 +171,7 @@ export default function DiscoverScreen() {
   }
 
   function focusSeller(s: Seller) {
+    releaseSearchFit();
     setSelectedId(s.id);
     const center: [number, number] = [s.lng, s.lat];
     setMapView({ center, zoom: 12 });
@@ -186,6 +201,7 @@ export default function DiscoverScreen() {
             keyboardType="number-pad"
             maxLength={5}
             value={zip}
+            onFocus={releaseSearchFit}
             onChangeText={(value) => {
               setZip(value);
               setInvalidZip(false);
@@ -295,7 +311,20 @@ export default function DiscoverScreen() {
       </View>
 
       {showMap ? (
-        <View style={[styles.mapWrap, viewMode === "map" && styles.mapFlex]}>
+        <View
+          style={[styles.mapWrap, viewMode === "map" && styles.mapFlex]}
+          onLayout={() => {
+            // The tab bar returns after the keyboard hides, resizing the native map.
+            const view = fittedResults.current;
+            if (view) {
+              camera.current?.fitBounds(view.bounds, {
+                padding: view.padding,
+                duration: 0,
+              });
+            }
+          }}
+          onTouchStart={releaseSearchFit}
+        >
           <Map style={styles.map} mapStyle={MAP_STYLE}>
             <Camera ref={camera} initialViewState={mapView} />
             <GeoJSONSource
