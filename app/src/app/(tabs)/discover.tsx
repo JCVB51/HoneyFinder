@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   FlatList,
-  Image,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -12,42 +12,49 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Map, Camera, GeoJSONSource, Layer, type CameraRef } from "@maplibre/maplibre-react-native";
+import {
+  Map,
+  Camera,
+  GeoJSONSource,
+  Layer,
+  type CameraRef,
+} from "@maplibre/maplibre-react-native";
 
-import { MAP_STYLE } from "../config";
+import { MAP_STYLE } from "../../config";
 import {
   fetchSellers,
   fetchSellersNear,
   type NearbySeller,
   type Seller,
-} from "../api";
-import { colors, radii, spacing, touchMin, typography } from "../theme";
+} from "../../api";
+import { colors, radii, spacing, touchMin, typography } from "../../theme";
 
 const BAKERSFIELD: [number, number] = [-119.02, 35.37];
 const RADII = [5, 10, 25, 50];
 
+type SearchArea = { zip: string; radius: number };
 type ViewMode = "map" | "list" | "split";
 
 export default function DiscoverScreen() {
   const camera = useRef<CameraRef>(null);
 
-  const [allSellers, setAllSellers] = useState<Seller[]>([]);
-  const [results, setResults] = useState<NearbySeller[] | null>(null);
   const [zip, setZip] = useState("");
   const [radius, setRadius] = useState(10);
-  const [status, setStatus] = useState("Loading sellers…");
-  const [busy, setBusy] = useState(false);
+  // The submitted area stays separate from edits in the form.
+  const [request, setRequest] = useState<{ area: SearchArea | null }>({
+    area: null,
+  });
+  const [sellers, setSellers] = useState<(Seller | NearbySeller)[]>([]);
+  const [busy, setBusy] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [invalidZip, setInvalidZip] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [sellersReloadKey, setSellersReloadKey] = useState(0);
-
-  const pins: Seller[] = results ?? allSellers;
-  const listData: (Seller | NearbySeller)[] = results ?? allSellers;
+  const [mapView, setMapView] = useState({ center: BAKERSFIELD, zoom: 9 });
 
   const pinData: GeoJSON.FeatureCollection = {
     type: "FeatureCollection",
-    features: pins.map((s) => ({
+    features: sellers.map((s) => ({
       type: "Feature",
       id: s.id,
       geometry: { type: "Point", coordinates: [s.lng, s.lat] },
@@ -61,79 +68,71 @@ export default function DiscoverScreen() {
   };
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    const controller = new AbortController();
+    const { area } = request;
+    async function load() {
       try {
-        const sellers = await fetchSellers();
-        if (cancelled) return;
-        setAllSellers(sellers);
-        setLoadError(null);
-        setStatus(
-          sellers.length === 0
-            ? "No public sellers yet"
-            : `Showing all ${sellers.length} sellers`,
-        );
+        if (area) {
+          const result = await fetchSellersNear(
+            area.zip,
+            area.radius,
+            controller.signal,
+          );
+          if (controller.signal.aborted) return;
+          setSellers(result.sellers);
+          const center: [number, number] = [
+            result.center.lng,
+            result.center.lat,
+          ];
+          const nextView = { center, zoom: area.radius > 25 ? 8 : 10 };
+          setMapView(nextView);
+          camera.current?.flyTo({ ...nextView, duration: 800 });
+        } else {
+          const all = await fetchSellers(controller.signal);
+          if (!controller.signal.aborted) setSellers(all);
+        }
       } catch (err) {
-        if (cancelled) return;
-        const message = (err as Error).message;
-        setLoadError(message);
-        setStatus(message);
+        if (!controller.signal.aborted) setLoadError((err as Error).message);
+      } finally {
+        if (!controller.signal.aborted) setBusy(false);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [sellersReloadKey]);
+    }
+    void load();
+    return () => controller.abort();
+  }, [request]);
 
-  function reloadAllSellers() {
-    setStatus("Loading sellers…");
+  function loadArea(area: SearchArea | null) {
+    setSellers([]);
+    setSelectedId(null);
+    setInvalidZip(false);
     setLoadError(null);
-    setSellersReloadKey((k) => k + 1);
+    setBusy(true);
+    setRequest({ area });
   }
 
-  async function search() {
+  function search() {
     if (!/^\d{5}$/.test(zip)) {
-      setStatus("Enter a 5-digit ZIP code");
+      setInvalidZip(true);
       return;
     }
-
-    setBusy(true);
-    setLoadError(null);
-    setStatus("Searching…");
-    try {
-      const result = await fetchSellersNear(zip, radius);
-      setResults(result.sellers);
-      setSelectedId(null);
-      setStatus(
-        result.sellers.length === 0
-          ? `No sellers within ${radius} mi of ${zip}`
-          : `${result.sellers.length} seller(s) within ${radius} mi of ${zip}`,
-      );
-      camera.current?.flyTo({
-        center: [result.center.lng, result.center.lat],
-        zoom: radius > 25 ? 8 : 10,
-        duration: 1000,
-      });
-    } catch (err) {
-      const message = (err as Error).message;
-      setLoadError(message);
-      setStatus(message);
-    } finally {
-      setBusy(false);
-    }
+    Keyboard.dismiss();
+    loadArea({ zip, radius });
   }
 
   function clearSearch() {
-    setResults(null);
-    setSelectedId(null);
+    Keyboard.dismiss();
     setZip("");
-    camera.current?.flyTo({ center: BAKERSFIELD, zoom: 9, duration: 1000 });
-    reloadAllSellers();
+    const initial = { center: BAKERSFIELD, zoom: 9 };
+    setMapView(initial);
+    camera.current?.flyTo({ ...initial, duration: 800 });
+    loadArea(null);
   }
 
   function focusSeller(s: Seller) {
     setSelectedId(s.id);
-    camera.current?.flyTo({ center: [s.lng, s.lat], zoom: 12, duration: 800 });
+    const center: [number, number] = [s.lng, s.lat];
+    setMapView({ center, zoom: 12 });
+    camera.current?.flyTo({ center, zoom: 12, duration: 800 });
   }
 
   function openSeller(s: Seller) {
@@ -143,28 +142,26 @@ export default function DiscoverScreen() {
   const showMap = viewMode === "map" || viewMode === "split";
   const showList = viewMode === "list" || viewMode === "split";
 
-  return (
-    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
-        <Image
-          source={require("../../assets/brand/wordmark.png")}
-          style={styles.wordmark}
-          resizeMode="contain"
-          accessibilityLabel="HoneyFinder"
-        />
-        <Text style={styles.tagline}>Find honey near you</Text>
-      </View>
+  const count = sellers.length === 1 ? "1 seller" : `${sellers.length} sellers`;
+  const resultLabel = request.area
+    ? `${count} within ${request.area.radius} mi of ${request.area.zip}`
+    : `${count} in the directory`;
 
+  return (
+    <SafeAreaView style={styles.screen} edges={["left", "right"]}>
       <View style={styles.searchPanel}>
         <View style={styles.row}>
           <TextInput
             style={styles.input}
             placeholder="ZIP code, e.g. 93301"
-            placeholderTextColor={colors.textDim}
+            placeholderTextColor={colors.muted}
             keyboardType="number-pad"
             maxLength={5}
             value={zip}
-            onChangeText={setZip}
+            onChangeText={(value) => {
+              setZip(value);
+              setInvalidZip(false);
+            }}
             onSubmitEditing={search}
             accessibilityLabel="ZIP code"
             returnKeyType="search"
@@ -172,17 +169,19 @@ export default function DiscoverScreen() {
           <Pressable
             style={({ pressed }) => [
               styles.primaryBtn,
-              (busy || pressed) && styles.primaryBtnPressed,
+              pressed && styles.primaryBtnPressed,
             ]}
             onPress={search}
-            disabled={busy}
             accessibilityRole="button"
             accessibilityLabel="Search sellers by ZIP"
           >
-            <Text style={styles.primaryBtnText}>{busy ? "…" : "Search"}</Text>
+            <Text style={styles.primaryBtnText}>Search</Text>
           </Pressable>
           <Pressable
-            style={({ pressed }) => [styles.ghostBtn, pressed && styles.ghostBtnPressed]}
+            style={({ pressed }) => [
+              styles.ghostBtn,
+              pressed && styles.ghostBtnPressed,
+            ]}
             onPress={clearSearch}
             accessibilityRole="button"
             accessibilityLabel="Clear search"
@@ -192,6 +191,7 @@ export default function DiscoverScreen() {
         </View>
 
         <View style={styles.row}>
+          <Text style={styles.filterLabel}>Radius</Text>
           {RADII.map((r) => (
             <Pressable
               key={r}
@@ -201,51 +201,82 @@ export default function DiscoverScreen() {
               accessibilityState={{ selected: r === radius }}
               accessibilityLabel={`${r} miles`}
             >
-              <Text style={[styles.chipText, r === radius && styles.chipTextSelected]}>
+              <Text
+                style={[
+                  styles.chipText,
+                  r === radius && styles.chipTextSelected,
+                ]}
+              >
                 {r} mi
               </Text>
             </Pressable>
           ))}
         </View>
 
-        <View style={styles.row}>
+        <View style={styles.modes}>
           {(["split", "map", "list"] as ViewMode[]).map((mode) => (
             <Pressable
               key={mode}
-              style={[styles.modeChip, viewMode === mode && styles.modeChipSelected]}
+              style={[
+                styles.modeChip,
+                viewMode === mode && styles.modeChipSelected,
+              ]}
               onPress={() => setViewMode(mode)}
               accessibilityRole="button"
               accessibilityState={{ selected: viewMode === mode }}
               accessibilityLabel={`${mode} view`}
             >
               <Text
-                style={[styles.modeChipText, viewMode === mode && styles.modeChipTextSelected]}
+                style={[
+                  styles.modeChipText,
+                  viewMode === mode && styles.modeChipTextSelected,
+                ]}
               >
-                {mode === "split" ? "Both" : mode === "map" ? "Map" : "List"}
+                {mode === "split"
+                  ? "Map + list"
+                  : mode === "map"
+                    ? "Map"
+                    : "List"}
               </Text>
             </Pressable>
           ))}
         </View>
 
-        <Text
-          style={[styles.status, loadError ? styles.statusError : null]}
-          accessibilityLiveRegion="polite"
-        >
-          {status}
-        </Text>
+        {invalidZip && (
+          <Text accessibilityRole="alert" style={styles.statusError}>
+            Enter a 5-digit ZIP code.
+          </Text>
+        )}
+        <View style={styles.resultLine}>
+          <Text
+            style={[styles.status, loadError && styles.statusError]}
+            accessibilityLiveRegion="polite"
+          >
+            {loadError ?? (busy ? "Loading sellers…" : resultLabel)}
+          </Text>
+          {loadError && (
+            <Pressable
+              accessibilityRole="button"
+              style={styles.ghostBtn}
+              onPress={() => loadArea(request.area)}
+            >
+              <Text style={styles.ghostBtnText}>Retry</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       {showMap ? (
         <View style={[styles.mapWrap, viewMode === "map" && styles.mapFlex]}>
           <Map style={styles.map} mapStyle={MAP_STYLE}>
-            <Camera ref={camera} initialViewState={{ center: BAKERSFIELD, zoom: 9 }} />
+            <Camera ref={camera} initialViewState={mapView} />
             <GeoJSONSource
               id="sellers"
               data={pinData}
               onPress={(e) => {
                 const props = e.nativeEvent.features[0]?.properties;
                 if (!props?.id) return;
-                const seller = pins.find((s) => s.id === Number(props.id));
+                const seller = sellers.find((s) => s.id === Number(props.id));
                 if (seller) {
                   focusSeller(seller);
                   openSeller(seller);
@@ -256,7 +287,12 @@ export default function DiscoverScreen() {
                 id="seller-pins"
                 type="circle"
                 paint={{
-                  "circle-radius": ["case", ["==", ["get", "selected"], 1], 11, 8],
+                  "circle-radius": [
+                    "case",
+                    ["==", ["get", "selected"], 1],
+                    11,
+                    8,
+                  ],
                   "circle-color": [
                     "case",
                     ["==", ["get", "selected"], 1],
@@ -274,30 +310,21 @@ export default function DiscoverScreen() {
 
       {showList ? (
         <View style={[styles.listWrap, viewMode === "list" && styles.listFlex]}>
-          {loadError && listData.length === 0 ? (
-            <Pressable
-              style={styles.retryBanner}
-              onPress={results ? search : reloadAllSellers}
-              accessibilityRole="button"
-            >
-              <Text style={styles.retryText}>Tap to retry</Text>
-            </Pressable>
-          ) : null}
           <FlatList
-            data={listData}
+            data={sellers}
             keyExtractor={(s) => String(s.id)}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={
-              listData.length === 0 ? styles.listEmpty : styles.listContent
+              sellers.length === 0 ? styles.listEmpty : styles.listContent
             }
             ListEmptyComponent={
-              <Text style={styles.emptyList}>
-                {busy
-                  ? "Searching…"
-                  : results
+              !busy && !loadError ? (
+                <Text style={styles.emptyList}>
+                  {request.area
                     ? "No sellers match this ZIP and radius."
                     : "No public sellers to show yet."}
-              </Text>
+                </Text>
+              ) : undefined
             }
             renderItem={({ item }) => {
               const miles = "miles" in item ? item.miles : undefined;
@@ -341,30 +368,12 @@ export default function DiscoverScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.black,
-  },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    gap: spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.charcoal,
-  },
-  wordmark: {
-    width: 180,
-    height: 48,
-  },
-  tagline: {
-    ...typography.body,
-    color: colors.creamMuted,
-    fontSize: 13,
+    backgroundColor: colors.background,
   },
   searchPanel: {
     padding: spacing.md,
     gap: spacing.sm,
-    backgroundColor: colors.charcoal,
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -374,16 +383,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     alignItems: "center",
   },
+  filterLabel: { color: colors.secondary, fontSize: 13, fontWeight: "600" },
+  resultLine: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   input: {
     flex: 1,
     minWidth: 120,
     minHeight: touchMin,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sharp,
+    borderColor: colors.outline,
+    borderRadius: radii.control,
     paddingHorizontal: spacing.md,
     color: colors.text,
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     fontSize: 16,
   },
   primaryBtn: {
@@ -393,13 +404,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.gold,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
   },
   primaryBtnPressed: {
     opacity: 0.85,
   },
   primaryBtnText: {
-    color: colors.black,
+    color: colors.background,
     fontWeight: "700",
     fontSize: 15,
   },
@@ -409,66 +420,59 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sharp,
+    borderColor: colors.outline,
+    borderRadius: radii.control,
   },
   ghostBtnPressed: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
   },
   ghostBtnText: {
-    color: colors.creamMuted,
+    color: colors.secondary,
     fontWeight: "600",
   },
   chip: {
-    minHeight: touchMin - 4,
+    minHeight: touchMin,
     paddingHorizontal: spacing.md,
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sharp,
+    borderColor: colors.outline,
+    borderRadius: radii.control,
   },
   chipSelected: {
-    backgroundColor: colors.goldDim,
+    backgroundColor: colors.goldSurface,
     borderColor: colors.gold,
   },
   chipText: {
-    color: colors.creamMuted,
+    color: colors.secondary,
     fontWeight: "600",
   },
   chipTextSelected: {
-    color: colors.cream,
+    color: colors.gold,
   },
-  modeChip: {
-    minHeight: touchMin - 4,
-    paddingHorizontal: spacing.md,
-    justifyContent: "center",
+  modes: {
+    flexDirection: "row",
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
+    padding: 2,
   },
-  modeChipSelected: {
-    borderColor: colors.magenta,
-    backgroundColor: "rgba(224, 24, 122, 0.12)",
+  modeChip: {
+    flex: 1,
+    minHeight: touchMin,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.xs,
+    borderRadius: radii.control - 2,
   },
-  modeChipText: {
-    color: colors.textDim,
-    fontSize: 13,
-    fontWeight: "600",
-    textTransform: "capitalize",
-  },
-  modeChipTextSelected: {
-    color: colors.magenta,
-  },
-  status: {
-    color: colors.creamMuted,
-    fontSize: 13,
-  },
-  statusError: {
-    color: colors.orange,
-  },
+  modeChipSelected: { backgroundColor: colors.raised },
+  modeChipText: { color: colors.muted, fontSize: 14, fontWeight: "500" },
+  modeChipTextSelected: { color: colors.gold, fontWeight: "700" },
+  status: { flex: 1, color: colors.secondary, fontSize: 13 },
+  statusError: { color: colors.danger, fontSize: 13 },
   mapWrap: {
     flex: 3,
-    minHeight: 180,
+    minHeight: 0,
   },
   mapFlex: {
     flex: 1,
@@ -480,14 +484,14 @@ const styles = StyleSheet.create({
     flex: 2,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    backgroundColor: colors.black,
-    minHeight: 140,
+    backgroundColor: colors.background,
+    minHeight: 0,
   },
   listFlex: {
     flex: 1,
   },
   listContent: {
-    paddingVertical: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   listEmpty: {
     flexGrow: 1,
@@ -495,7 +499,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   emptyList: {
-    color: colors.textDim,
+    color: colors.muted,
     textAlign: "center",
     fontSize: 15,
     lineHeight: 22,
@@ -511,12 +515,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   listItemSelected: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderLeftWidth: 3,
     borderLeftColor: colors.gold,
   },
   listItemPressed: {
-    backgroundColor: colors.panelRaised,
+    backgroundColor: colors.raised,
   },
   listItemBody: {
     flex: 1,
@@ -524,11 +528,11 @@ const styles = StyleSheet.create({
   },
   listName: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 16,
   },
   listMeta: {
-    color: colors.textDim,
+    color: colors.muted,
     fontSize: 13,
   },
   listChevron: {
@@ -536,17 +540,5 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 28,
     fontWeight: "300",
-  },
-  retryBanner: {
-    minHeight: touchMin,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.orange,
-  },
-  retryText: {
-    color: colors.goldBright,
-    fontWeight: "600",
   },
 });

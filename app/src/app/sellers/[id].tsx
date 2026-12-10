@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { Stack, router, useLocalSearchParams } from "expo-router";
+import {
+  Alert,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 
-import { fetchSeller, fetchSellerProducts, type ProductSummary, type Seller } from "../../api";
+import {
+  fetchSeller,
+  fetchSellerProducts,
+  type ProductSummary,
+  type Seller,
+} from "../../api";
 import { Screen } from "../../components/Screen";
 import { StatusBlock } from "../../components/StatusBlock";
 import { colors, radii, spacing, touchMin, typography } from "../../theme";
@@ -16,7 +28,9 @@ export default function SellerProfileScreen() {
   const [disclaimer, setDisclaimer] = useState<string | null>(null);
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [loading, setLoading] = useState(valid);
-  const [error, setError] = useState<string | null>(valid ? null : "Invalid seller id");
+  const [error, setError] = useState<string | null>(
+    valid ? null : "Invalid seller id",
+  );
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -55,126 +69,134 @@ export default function SellerProfileScreen() {
     setReloadKey((k) => k + 1);
   }, []);
 
-  async function openWebsite(url: string) {
+  async function openContact(url: string) {
     try {
-      const supported = await Linking.canOpenURL(url);
-      if (supported) await Linking.openURL(url);
+      await Linking.openURL(url);
     } catch {
-      // No toast system in this phase.
+      Alert.alert(
+        "Unable to open contact",
+        "Use the contact details shown on this profile.",
+      );
     }
   }
 
   return (
-    <>
-      <Stack.Screen options={{ title: seller?.name ?? "Seller" }} />
-      <Screen>
-        <Text style={styles.eyebrow}>Public seller profile</Text>
+    <Screen>
+      <StatusBlock
+        loading={loading}
+        error={error}
+        onRetry={valid ? retry : undefined}
+        retryLabel="Reload seller"
+      />
 
-        <StatusBlock
-          loading={loading}
-          error={error}
-          onRetry={valid ? retry : undefined}
-          retryLabel="Reload seller"
-        />
+      {seller && !loading ? (
+        <>
+          <View style={styles.hero}>
+            <Text style={styles.title}>{seller.name}</Text>
+            <Text style={styles.meta}>
+              ZIP {seller.zip} · Approximate map location
+            </Text>
+            {seller.description?.trim() ? (
+              <Text style={styles.copy}>{seller.description.trim()}</Text>
+            ) : (
+              <Text style={styles.missing}>
+                No public description was provided.
+              </Text>
+            )}
 
-        {seller && !loading ? (
-          <>
-            <View style={styles.hero}>
-              <Text style={styles.title}>{seller.name}</Text>
-              <Text style={styles.meta}>ZIP {seller.zip} · Approximate map location</Text>
-              {seller.description?.trim() ? (
-                <Text style={styles.copy}>{seller.description.trim()}</Text>
-              ) : (
-                <Text style={styles.missing}>No public description was provided.</Text>
-              )}
+            {seller.publicPhone ? (
+              <Pressable
+                style={styles.linkRow}
+                onPress={() => openContact(`tel:${seller.publicPhone}`)}
+                accessibilityRole="link"
+                accessibilityLabel={`Call ${seller.publicPhone}`}
+              >
+                <Text style={styles.linkLabel}>Phone</Text>
+                <Text style={styles.linkValue}>{seller.publicPhone}</Text>
+              </Pressable>
+            ) : null}
 
-              {seller.publicPhone ? (
+            {seller.websiteUrl ? (
+              <Pressable
+                style={styles.linkRow}
+                onPress={() => {
+                  const url = seller.websiteUrl?.trim();
+                  if (url && /^https?:\/\//i.test(url)) void openContact(url);
+                  else Alert.alert("Website address", url);
+                }}
+                accessibilityRole="link"
+                accessibilityLabel="Open website"
+              >
+                <Text style={styles.linkLabel}>Website</Text>
+                <Text style={styles.linkValue}>{seller.websiteUrl}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {disclaimer ? (
+            <Text style={styles.disclaimer}>{disclaimer}</Text>
+          ) : null}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Published products</Text>
+            {products.length === 0 ? (
+              <StatusBlock empty="This seller has no published products yet." />
+            ) : (
+              products.map((product) => (
                 <Pressable
-                  style={styles.linkRow}
-                  onPress={() => Linking.openURL(`tel:${seller.publicPhone}`)}
-                  accessibilityRole="link"
-                  accessibilityLabel={`Call ${seller.publicPhone}`}
+                  key={product.id}
+                  style={({ pressed }) => [
+                    styles.productRow,
+                    pressed && styles.productPressed,
+                  ]}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/products/[sellerId]/[slug]",
+                      params: {
+                        sellerId: String(seller.id),
+                        slug: product.slug,
+                      },
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={product.title}
+                  accessibilityHint="Opens product information"
                 >
-                  <Text style={styles.linkLabel}>Phone</Text>
-                  <Text style={styles.linkValue}>{seller.publicPhone}</Text>
+                  <View style={styles.productBody}>
+                    <Text style={styles.productTitle}>{product.title}</Text>
+                    <Text style={styles.productMeta}>
+                      {[product.honeyType, product.availabilityNotes]
+                        .filter(Boolean)
+                        .join(" · ") || "Honey product"}
+                    </Text>
+                  </View>
+                  <Text style={styles.chevron}>›</Text>
                 </Pressable>
-              ) : null}
-
-              {seller.websiteUrl ? (
-                <Pressable
-                  style={styles.linkRow}
-                  onPress={() => openWebsite(seller.websiteUrl!)}
-                  accessibilityRole="link"
-                  accessibilityLabel="Open website"
-                >
-                  <Text style={styles.linkLabel}>Website</Text>
-                  <Text style={styles.linkValue} numberOfLines={1}>
-                    {seller.websiteUrl}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-
-            {disclaimer ? <Text style={styles.disclaimer}>{disclaimer}</Text> : null}
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Published products</Text>
-              {products.length === 0 ? (
-                <StatusBlock empty="This seller has no published products yet." />
-              ) : (
-                products.map((product) => (
-                  <Pressable
-                    key={product.id}
-                    style={({ pressed }) => [styles.productRow, pressed && styles.productPressed]}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/products/[sellerId]/[slug]",
-                        params: { sellerId: String(seller.id), slug: product.slug },
-                      })
-                    }
-                    accessibilityRole="button"
-                    accessibilityLabel={product.title}
-                    accessibilityHint="Opens product information"
-                  >
-                    <View style={styles.productBody}>
-                      <Text style={styles.productTitle}>{product.title}</Text>
-                      <Text style={styles.productMeta}>
-                        {[product.honeyType, product.availabilityNotes]
-                          .filter(Boolean)
-                          .join(" · ") || "Honey product"}
-                      </Text>
-                    </View>
-                    <Text style={styles.chevron}>›</Text>
-                  </Pressable>
-                ))
-              )}
-            </View>
-          </>
-        ) : null}
-      </Screen>
-    </>
+              ))
+            )}
+          </View>
+        </>
+      ) : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  eyebrow: {
-    ...typography.eyebrow,
-  },
   hero: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
     padding: spacing.lg,
     gap: spacing.sm,
   },
   title: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 26,
   },
   meta: {
-    color: colors.textDim,
+    color: colors.muted,
     fontSize: 13,
   },
   copy: {
@@ -184,7 +206,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   missing: {
-    color: colors.textDim,
+    color: colors.muted,
     fontStyle: "italic",
     marginTop: spacing.sm,
   },
@@ -202,11 +224,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   linkValue: {
-    color: colors.goldBright,
+    color: colors.goldPressed,
     fontSize: 15,
   },
   disclaimer: {
-    color: colors.textDim,
+    color: colors.muted,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -215,36 +237,36 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 18,
   },
   productRow: {
     minHeight: touchMin + 8,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     gap: spacing.md,
   },
   productPressed: {
     borderColor: colors.gold,
-    backgroundColor: colors.panelRaised,
+    backgroundColor: colors.raised,
   },
   productBody: {
     flex: 1,
     gap: 2,
   },
   productTitle: {
-    color: colors.cream,
+    color: colors.text,
     fontWeight: "700",
     fontSize: 16,
   },
   productMeta: {
-    color: colors.textDim,
+    color: colors.muted,
     fontSize: 13,
   },
   chevron: {

@@ -4,9 +4,10 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 
 import { fetchQr, type QrResult } from "../../api";
 import { OriginFacts } from "../../components/OriginFacts";
+import { Action } from "../../components/Action";
 import { Screen } from "../../components/Screen";
 import { StatusBlock } from "../../components/StatusBlock";
-import { colors, radii, spacing, touchMin, typography } from "../../theme";
+import { colors, radii, spacing, typography } from "../../theme";
 
 export default function QrInfoScreen() {
   const { code: codeParam } = useLocalSearchParams<{ code: string }>();
@@ -46,7 +47,7 @@ export default function QrInfoScreen() {
 
   const retry = useCallback(() => {
     if (!valid) {
-      router.replace("/");
+      router.replace("/discover");
       return;
     }
     setLoading(true);
@@ -58,10 +59,11 @@ export default function QrInfoScreen() {
     <>
       <Stack.Screen options={{ title: data?.product.title ?? "QR info" }} />
       <Screen>
-        <Text style={styles.eyebrow}>QR product info</Text>
+        <Text style={styles.eyebrow}>Public product code</Text>
         <Text style={styles.lede}>
-          Public destination for code <Text style={styles.code}>{code ?? "—"}</Text>. No
-          sign-in required.
+          <Text selectable style={styles.code}>
+            {code ?? "—"}
+          </Text>
         </Text>
 
         <StatusBlock
@@ -102,21 +104,26 @@ export default function QrInfoScreen() {
             <View style={styles.panel}>
               <Text style={styles.sectionTitle}>Description</Text>
               <Text style={styles.copy}>
-                {data.product.description?.trim() || "No public description was provided."}
+                {data.product.description?.trim() ||
+                  "No public description was provided."}
               </Text>
               {data.product.honeyType ? (
                 <Text style={styles.tag}>{data.product.honeyType}</Text>
               ) : null}
               {data.product.availabilityNotes?.trim() ? (
-                <Text style={styles.copy}>{data.product.availabilityNotes.trim()}</Text>
+                <Text style={styles.copy}>
+                  {data.product.availabilityNotes.trim()}
+                </Text>
               ) : null}
               {data.product.publicCode ? (
-                <Text style={styles.codeBlock}>Code {data.product.publicCode}</Text>
+                <Text style={styles.codeBlock}>
+                  Code {data.product.publicCode}
+                </Text>
               ) : null}
             </View>
 
-            <Pressable
-              style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
+            <Action
+              label="Open product page"
               onPress={() =>
                 router.push({
                   pathname: "/products/[sellerId]/[slug]",
@@ -126,11 +133,7 @@ export default function QrInfoScreen() {
                   },
                 })
               }
-              accessibilityRole="button"
-              accessibilityLabel="Open full product page"
-            >
-              <Text style={styles.ctaText}>Open product page</Text>
-            </Pressable>
+            />
           </>
         ) : null}
       </Screen>
@@ -143,12 +146,12 @@ const styles = StyleSheet.create({
     ...typography.eyebrow,
   },
   lede: {
-    color: colors.creamMuted,
+    color: colors.secondary,
     fontSize: 15,
     lineHeight: 22,
   },
   code: {
-    color: colors.amber,
+    color: colors.gold,
     fontFamily: "monospace",
   },
   hero: {
@@ -156,28 +159,28 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 26,
   },
   meta: {
-    color: colors.creamMuted,
+    color: colors.secondary,
     fontSize: 15,
   },
   link: {
-    color: colors.goldBright,
+    color: colors.goldPressed,
     fontWeight: "700",
   },
   panel: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
     padding: spacing.lg,
     gap: spacing.sm,
   },
   sectionTitle: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 18,
   },
   copy: {
@@ -187,35 +190,19 @@ const styles = StyleSheet.create({
   },
   tag: {
     alignSelf: "flex-start",
-    color: colors.black,
-    backgroundColor: colors.amber,
+    color: colors.background,
+    backgroundColor: colors.gold,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
     fontWeight: "700",
     fontSize: 12,
     overflow: "hidden",
   },
   codeBlock: {
     marginTop: spacing.sm,
-    color: colors.textDim,
+    color: colors.muted,
     fontFamily: "monospace",
     fontSize: 12,
-  },
-  cta: {
-    minHeight: touchMin,
-    backgroundColor: colors.gold,
-    borderRadius: radii.sharp,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-  },
-  ctaPressed: {
-    backgroundColor: colors.goldBright,
-  },
-  ctaText: {
-    color: colors.black,
-    fontWeight: "700",
-    fontSize: 16,
   },
 });

@@ -4,6 +4,7 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 
 import { fetchProduct, type Product } from "../../../api";
 import { OriginFacts } from "../../../components/OriginFacts";
+import { Action } from "../../../components/Action";
 import { Screen } from "../../../components/Screen";
 import { StatusBlock } from "../../../components/StatusBlock";
 import { colors, radii, spacing, touchMin, typography } from "../../../theme";
@@ -15,7 +16,8 @@ export default function ProductScreen() {
   }>();
   const sellerId = Number(sellerIdParam);
   const slugValue = Array.isArray(slug) ? slug[0] : slug;
-  const valid = Number.isInteger(sellerId) && sellerId > 0 && Boolean(slugValue);
+  const valid =
+    Number.isInteger(sellerId) && sellerId > 0 && Boolean(slugValue);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [sellerName, setSellerName] = useState("");
@@ -52,7 +54,7 @@ export default function ProductScreen() {
 
   const retry = useCallback(() => {
     if (!valid) {
-      router.replace("/");
+      router.replace("/discover");
       return;
     }
     setLoading(true);
@@ -107,30 +109,31 @@ export default function ProductScreen() {
             <View style={styles.panel}>
               <Text style={styles.sectionTitle}>Description</Text>
               <Text style={styles.copy}>
-                {product.description?.trim() || "No public description was provided."}
+                {product.description?.trim() ||
+                  "No public description was provided."}
               </Text>
               {product.availabilityNotes?.trim() ? (
                 <>
-                  <Text style={[styles.sectionTitle, styles.spaced]}>Availability</Text>
-                  <Text style={styles.copy}>{product.availabilityNotes.trim()}</Text>
+                  <Text style={[styles.sectionTitle, styles.spaced]}>
+                    Availability
+                  </Text>
+                  <Text style={styles.copy}>
+                    {product.availabilityNotes.trim()}
+                  </Text>
                 </>
               ) : null}
             </View>
 
             {product.publicCode ? (
-              <Pressable
-                style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
+              <Action
+                label="View QR information"
                 onPress={() =>
                   router.push({
                     pathname: "/qr/[code]",
                     params: { code: product.publicCode },
                   })
                 }
-                accessibilityRole="button"
-                accessibilityLabel="View QR product information"
-              >
-                <Text style={styles.ctaText}>View QR information</Text>
-              </Pressable>
+              />
             ) : null}
           </>
         ) : null}
@@ -148,7 +151,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 26,
   },
   sellerLink: {
@@ -156,29 +159,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   lede: {
-    color: colors.creamMuted,
+    color: colors.secondary,
     fontSize: 15,
   },
   link: {
-    color: colors.goldBright,
+    color: colors.goldPressed,
     fontWeight: "700",
   },
   meta: {
-    color: colors.amber,
+    color: colors.gold,
     fontSize: 14,
     fontWeight: "600",
   },
   panel: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
     padding: spacing.lg,
     gap: spacing.sm,
   },
   sectionTitle: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 18,
   },
   spaced: {
@@ -188,21 +191,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     lineHeight: 22,
-  },
-  cta: {
-    minHeight: touchMin,
-    backgroundColor: colors.gold,
-    borderRadius: radii.sharp,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-  },
-  ctaPressed: {
-    backgroundColor: colors.goldBright,
-  },
-  ctaText: {
-    color: colors.black,
-    fontWeight: "700",
-    fontSize: 16,
   },
 });

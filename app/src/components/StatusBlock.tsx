@@ -1,4 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { colors, radii, spacing, touchMin, typography } from "../theme";
 
 type Props = {
@@ -18,7 +24,11 @@ export function StatusBlock({
 }: Props) {
   if (loading) {
     return (
-      <View style={styles.block} accessibilityRole="progressbar" accessibilityLabel="Loading">
+      <View
+        style={styles.block}
+        accessibilityRole="progressbar"
+        accessibilityLabel="Loading"
+      >
         <ActivityIndicator color={colors.gold} size="large" />
         <Text style={styles.message}>Loading…</Text>
       </View>
@@ -32,7 +42,10 @@ export function StatusBlock({
         <Text style={styles.message}>{error}</Text>
         {onRetry ? (
           <Pressable
-            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [
+              styles.button,
+              pressed && styles.buttonPressed,
+            ]}
             onPress={onRetry}
             accessibilityRole="button"
             accessibilityLabel={retryLabel}
@@ -47,7 +60,6 @@ export function StatusBlock({
   if (empty) {
     return (
       <View style={styles.block} accessibilityRole="text">
-        <Text style={styles.title}>Nothing here yet</Text>
         <Text style={styles.message}>{empty}</Text>
       </View>
     );
@@ -58,25 +70,24 @@ export function StatusBlock({
 
 const styles = StyleSheet.create({
   block: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
     padding: spacing.lg,
     gap: spacing.md,
     alignItems: "center",
   },
   error: {
-    borderColor: colors.orange,
+    borderColor: colors.danger,
   },
   title: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 18,
   },
   message: {
-    ...typography.body,
-    color: colors.creamMuted,
+    color: colors.secondary,
     textAlign: "center",
     lineHeight: 22,
   },
@@ -87,14 +98,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.gold,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
   },
   buttonPressed: {
-    backgroundColor: colors.goldBright,
+    backgroundColor: colors.goldPressed,
   },
   buttonLabel: {
-    ...typography.body,
-    color: colors.black,
+    color: colors.background,
     fontWeight: "700",
   },
 });

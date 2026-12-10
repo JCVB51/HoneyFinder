@@ -13,7 +13,9 @@ function Fact({ label, value }: { label: string; value?: string | null }) {
   return (
     <View style={styles.fact}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value?.trim() || "Not provided by seller"}</Text>
+      <Text style={styles.value}>
+        {value?.trim() || "Not provided by seller"}
+      </Text>
     </View>
   );
 }
@@ -39,21 +41,20 @@ export function OriginFacts({
 
 const styles = StyleSheet.create({
   panel: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radii.sharp,
+    borderRadius: radii.control,
     padding: spacing.lg,
     gap: spacing.md,
   },
   heading: {
     ...typography.display,
-    color: colors.cream,
+    color: colors.text,
     fontSize: 18,
   },
   disclaimer: {
-    ...typography.body,
-    color: colors.textDim,
+    color: colors.muted,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -65,7 +66,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   value: {
-    ...typography.body,
     color: colors.text,
     fontSize: 15,
     lineHeight: 22,

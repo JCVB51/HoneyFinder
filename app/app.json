@@ -1,31 +1,31 @@
 {
   "expo": {
-    "name": "HoneyFinder",
-    "slug": "honeyfinder",
+    "name": "HoneyFinder Experimental",
+    "slug": "honeyfinder-experimental",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "honeyfinder",
+    "scheme": "honeyfinder-experimental",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#121212",
+        "backgroundColor": "#1C2022",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.example.honeyfinder"
+      "package": "com.example.honeyfinder.experimental"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "@maplibre/maplibre-react-native",
-      "expo-router"
+      "expo-router",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
