@@ -6,13 +6,13 @@ import { colors, radii, spacing, typography } from "../../theme";
 
 const shortcuts = [
   {
-    title: "Product lookup",
-    detail: "Enter the public code from a honey label.",
+    title: "Enter product code",
+    detail: "Use the code printed on your honey label.",
     href: "/lookup",
   },
   {
     title: "Saved sellers",
-    detail: "Preview your saved list.",
+    detail: "Coming soon.",
     href: "/saved",
   },
 ] as const;
@@ -37,7 +37,7 @@ export default function HomeScreen() {
           />
         </View>
         <Action
-          label="Discover sellers"
+          label="Find sellers"
           onPress={() => router.navigate("/discover")}
         />
       </View>
