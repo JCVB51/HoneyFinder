@@ -18,12 +18,14 @@ import {
   GeoJSONSource,
   Layer,
   type CameraRef,
+  type InitialViewState,
 } from "@maplibre/maplibre-react-native";
 
 import { MAP_STYLE } from "../../config";
 import {
   fetchSellers,
   fetchSellersNear,
+  type NearbyResult,
   type NearbySeller,
   type Seller,
 } from "../../api";
@@ -34,6 +36,33 @@ const RADII = [5, 10, 25, 50];
 
 type SearchArea = { zip: string; radius: number };
 type ViewMode = "map" | "list" | "split";
+
+function searchResultView({ sellers, center, radiusMiles }: NearbyResult): InitialViewState {
+  if (sellers.length === 0) {
+    return { center: [center.lng, center.lat], zoom: radiusMiles > 25 ? 8 : 10 };
+  }
+
+  let west = sellers[0].lng;
+  let east = west;
+  let south = sellers[0].lat;
+  let north = south;
+  for (const { lng, lat } of sellers) {
+    west = Math.min(west, lng);
+    east = Math.max(east, lng);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
+
+  // Several sellers can share the same approximate location.
+  if (west === east && south === north) {
+    return { center: [west, south], zoom: 12 };
+  }
+
+  return {
+    bounds: [west, south, east, north],
+    padding: { top: 24, right: 24, bottom: 24, left: 24 },
+  };
+}
 
 export default function DiscoverScreen() {
   const camera = useRef<CameraRef>(null);
@@ -50,7 +79,10 @@ export default function DiscoverScreen() {
   const [invalidZip, setInvalidZip] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [mapView, setMapView] = useState({ center: BAKERSFIELD, zoom: 9 });
+  const [mapView, setMapView] = useState<InitialViewState>({
+    center: BAKERSFIELD,
+    zoom: 9,
+  });
 
   const pinData: GeoJSON.FeatureCollection = {
     type: "FeatureCollection",
@@ -80,13 +112,9 @@ export default function DiscoverScreen() {
           );
           if (controller.signal.aborted) return;
           setSellers(result.sellers);
-          const center: [number, number] = [
-            result.center.lng,
-            result.center.lat,
-          ];
-          const nextView = { center, zoom: area.radius > 25 ? 8 : 10 };
+          const nextView = searchResultView(result);
           setMapView(nextView);
-          camera.current?.flyTo({ ...nextView, duration: 800 });
+          await camera.current?.setStop({ ...nextView, easing: "fly", duration: 800 });
         } else {
           const all = await fetchSellers(controller.signal);
           if (!controller.signal.aborted) setSellers(all);
