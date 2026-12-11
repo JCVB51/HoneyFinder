@@ -7,6 +7,7 @@ import { fetchSellers, fetchCatalogProducts, type CatalogProduct, type Seller } 
 import { Action } from "../../components/Action";
 import { NavigationRow } from "../../components/NavigationRow";
 import { StatusBlock } from "../../components/StatusBlock";
+import { useRecentSearches } from "../../recent-searches";
 import { colors, radii, spacing, touchMin } from "../../theme";
 
 type Row =
@@ -17,6 +18,7 @@ type Row =
 export default function SearchScreen() {
   const navigation = useNavigation<BottomTabNavigationProp<{ search: undefined }>>();
   const list = useRef<FlatList<Row>>(null);
+  const { recent, record, sessionOnly } = useRecentSearches();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [sellers, setSellers] = useState<Seller[]>([]);
@@ -55,8 +57,11 @@ export default function SearchScreen() {
 
   function search(value: string) {
     Keyboard.dismiss();
-    setInput(value);
-    setQuery(value.trim());
+    const term = value.trim();
+    setInput(term);
+    setQuery(term);
+    record(term);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
   }
 
   const rows: Row[] = [];
@@ -104,7 +109,25 @@ export default function SearchScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View>
-            {!query && sellers.length > 0 && (
+            {!query && recent.length > 0 && (
+              <View>
+                <Text accessibilityRole="header" style={styles.section}>Recent searches</Text>
+                {recent.map(term => (
+                  <Pressable
+                    key={term.toLowerCase()}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search again for ${term}`}
+                    style={({ pressed }) => [styles.recentRow, pressed && styles.clearPressed]}
+                    onPress={() => search(term)}
+                  >
+                    <Text accessible={false} style={styles.clock}>◷</Text>
+                    <Text style={styles.recentTerm}>{term}</Text>
+                  </Pressable>
+                ))}
+                {sessionOnly && <Text style={styles.label}>Recent searches are available for this session only.</Text>}
+              </View>
+            )}
+            {!query && recent.length === 0 && sellers.length > 0 && (
               <View>
                 <Text accessibilityRole="header" style={styles.section}>Try a search</Text>
                 <NavigationRow title={sellers[0].name} detail="Seller name" onPress={() => search(sellers[0].name)} />
@@ -156,5 +179,11 @@ const styles = StyleSheet.create({
   },
   clearPressed: { backgroundColor: colors.surface },
   clearLabel: { color: colors.secondary, fontSize: 15, fontWeight: "600" },
+  recentRow: {
+    minHeight: touchMin + 8, flexDirection: "row", alignItems: "center", gap: spacing.md,
+    paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+  },
+  clock: { color: colors.muted, fontSize: 20 },
+  recentTerm: { flex: 1, color: colors.text, fontSize: 16 },
   section: { color: colors.text, fontSize: 17, fontWeight: "600", marginTop: spacing.lg },
 });
