@@ -31,6 +31,7 @@ function RootStack() {
           name="(tabs)"
           options={{ title: "Home", headerShown: false }}
         />
+        <Stack.Screen name="sellers/central-valley-apiary/reviews" options={{ title: "Reviews" }} />
         <Stack.Screen name="lookup" options={{ title: "Product lookup" }} />
         <Stack.Screen
           name="sellers/[id]"

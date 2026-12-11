@@ -17,6 +17,7 @@ import {
   type Seller,
 } from "../../api";
 import { useSavedSellers, type SavedSeller } from "../../saved-sellers";
+import { averageRating, reviewedSeller, sampleReviews } from "../../sample-reviews";
 import { Screen } from "../../components/Screen";
 import { StatusBlock } from "../../components/StatusBlock";
 import { colors, radii, spacing, touchMin, typography } from "../../theme";
@@ -177,6 +178,21 @@ export default function SellerProfileScreen() {
             <Text style={styles.disclaimer}>{disclaimer}</Text>
           ) : null}
 
+          {seller.name === reviewedSeller.name && seller.zip === reviewedSeller.zip && (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`Reviews, ${averageRating} out of 5, ${sampleReviews.length} reviews`}
+              onPress={() => router.push("/sellers/central-valley-apiary/reviews")}
+              style={({ pressed }) => [styles.reviewsRow, pressed && styles.dimmed]}
+            >
+              <Text style={[styles.productBody, styles.sectionTitle]}>Reviews</Text>
+              <Text style={styles.meta}>
+                <Text style={styles.savedText}>★ {averageRating}</Text> · {sampleReviews.length} reviews
+              </Text>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+          )}
+
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Published products</Text>
             {products.length === 0 ? (
@@ -284,6 +300,15 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 13,
     lineHeight: 18,
+  },
+  reviewsRow: {
+    minHeight: touchMin + 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   section: {
     gap: spacing.sm,
