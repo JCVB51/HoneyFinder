@@ -20,10 +20,10 @@ import {
   Layer,
   type CameraBoundsStop,
   type CameraCenterStop,
-  type CameraRef,
-  type InitialViewState,
+  type CameraStop,
 } from "@maplibre/maplibre-react-native";
 
+import { useMapSearch, type SearchArea } from "../../map-search";
 import { MAP_STYLE } from "../../config";
 import {
   fetchSellers,
@@ -37,7 +37,6 @@ import { colors, radii, spacing, touchMin, typography } from "../../theme";
 const BAKERSFIELD: [number, number] = [-119.02, 35.37];
 const RADII = [5, 10, 25, 50];
 
-type SearchArea = { zip: string; radius: number };
 type ViewMode = "map" | "list" | "split";
 
 function searchResultView({
@@ -73,19 +72,24 @@ function searchResultView({
 }
 
 export default function DiscoverScreen() {
-  const camera = useRef<CameraRef>(null);
+  const { replay, recordRecent } = useMapSearch();
+  return <DiscoveryMap key={replay?.id ?? 0} initialArea={replay?.area ?? null} recordRecent={recordRecent} />;
+}
+
+function DiscoveryMap({ initialArea, recordRecent }: {
+  initialArea: SearchArea | null;
+  recordRecent: (area: SearchArea) => void;
+}) {
   const fittedResults = useRef<CameraBoundsStop | null>(null);
 
   function releaseSearchFit() {
     fittedResults.current = null;
   }
 
-  const [zip, setZip] = useState("");
-  const [radius, setRadius] = useState(10);
+  const [zip, setZip] = useState(initialArea?.zip ?? "");
+  const [radius, setRadius] = useState(initialArea?.radius ?? 10);
   // The submitted area stays separate from edits in the form.
-  const [request, setRequest] = useState<{ area: SearchArea | null }>({
-    area: null,
-  });
+  const [request, setRequest] = useState<{ area: SearchArea | null }>({ area: initialArea });
   const [sellers, setSellers] = useState<(Seller | NearbySeller)[]>([]);
   const [locationSellers, setLocationSellers] = useState<Seller[] | null>(null);
   const [busy, setBusy] = useState(true);
@@ -93,10 +97,17 @@ export default function DiscoverScreen() {
   const [invalidZip, setInvalidZip] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [mapView, setMapView] = useState<InitialViewState>({
-    center: BAKERSFIELD,
-    zoom: 9,
+  const [cameraMove, setCameraMove] = useState<{ id: number; stop: CameraStop }>({
+    id: 0, stop: { center: BAKERSFIELD, zoom: 9, duration: 0 },
   });
+
+  function moveCamera(view: CameraCenterStop | CameraBoundsStop, duration: number) {
+    // Issue each move to the mounted Camera, including repeated fits to the same pins.
+    setCameraMove(previous => ({
+      id: previous.id + 1,
+      stop: { ...view, easing: "fly", duration },
+    }));
+  }
 
   const pinData: GeoJSON.FeatureCollection = {
     type: "FeatureCollection",
@@ -126,10 +137,10 @@ export default function DiscoverScreen() {
           );
           if (controller.signal.aborted) return;
           setSellers(result.sellers);
+          recordRecent(area);
           const nextView = searchResultView(result);
           fittedResults.current = "bounds" in nextView ? nextView : null;
-          setMapView(nextView);
-          await camera.current?.setStop({ ...nextView, easing: "fly", duration: 800 });
+          moveCamera(nextView, 800);
         } else {
           const all = await fetchSellers(controller.signal);
           if (!controller.signal.aborted) setSellers(all);
@@ -142,7 +153,7 @@ export default function DiscoverScreen() {
     }
     void load();
     return () => controller.abort();
-  }, [request]);
+  }, [request, recordRecent]);
 
   function loadArea(area: SearchArea | null) {
     releaseSearchFit();
@@ -168,8 +179,7 @@ export default function DiscoverScreen() {
     Keyboard.dismiss();
     setZip("");
     const initial = { center: BAKERSFIELD, zoom: 9 };
-    setMapView(initial);
-    camera.current?.flyTo({ ...initial, duration: 800 });
+    moveCamera(initial, 800);
     loadArea(null);
   }
 
@@ -177,8 +187,7 @@ export default function DiscoverScreen() {
     releaseSearchFit();
     setSelectedId(s.id);
     const center: [number, number] = [s.lng, s.lat];
-    setMapView({ center, zoom: 12 });
-    camera.current?.flyTo({ center, zoom: 12, duration: 800 });
+    moveCamera({ center, zoom: 12 }, 800);
   }
 
   function closePicker() {
@@ -325,17 +334,12 @@ export default function DiscoverScreen() {
           onLayout={() => {
             // The tab bar returns after the keyboard hides, resizing the native map.
             const view = fittedResults.current;
-            if (view) {
-              camera.current?.fitBounds(view.bounds, {
-                padding: view.padding,
-                duration: 0,
-              });
-            }
+            if (view) moveCamera(view, 0);
           }}
           onTouchStart={releaseSearchFit}
         >
           <Map style={styles.map} mapStyle={MAP_STYLE}>
-            <Camera ref={camera} initialViewState={mapView} />
+            <Camera key={cameraMove.id} {...cameraMove.stop} />
             <GeoJSONSource
               id="sellers"
               data={pinData}

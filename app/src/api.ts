@@ -99,11 +99,38 @@ export function fetchSeller(id: number, signal?: AbortSignal) {
   return getJson<{ seller: Seller; originDisclaimer: string }>(`/sellers/${id}`, signal);
 }
 
-export function fetchSellerProducts(id: number, signal?: AbortSignal) {
-  return getJson<{ products: ProductSummary[]; pagination: unknown }>(
-    `/sellers/${id}/products`,
+export function fetchSellerProducts(id: number, signal?: AbortSignal, page?: number) {
+  const query = page === undefined ? "" : `?page=${page}&limit=100`;
+  return getJson<{ products: ProductSummary[]; pagination: { totalPages: number } }>(
+    `/sellers/${id}/products${query}`,
     signal,
   );
+}
+
+export type CatalogProduct = ProductSummary & { seller: Seller };
+
+export async function fetchCatalogProducts(sellers: Seller[], signal: AbortSignal) {
+  async function forSeller(seller: Seller) {
+    const entries: CatalogProduct[] = [];
+    let page = 1;
+    while (!signal.aborted) {
+      const { products, pagination } = await fetchSellerProducts(seller.id, signal, page);
+      entries.push(...products.map(product => ({ ...product, seller })));
+      if (page >= pagination.totalPages) break;
+      page++;
+    }
+    return entries;
+  }
+
+  // The public catalog is paginated per seller. Bound parallel reads on mobile.
+  const catalog: CatalogProduct[] = [];
+  const batchSize = 4;
+  for (let i = 0; i < sellers.length && !signal.aborted; i += batchSize) {
+    const batch = sellers.slice(i, i + batchSize);
+    const entries = await Promise.all(batch.map(forSeller));
+    for (const products of entries) catalog.push(...products);
+  }
+  return catalog;
 }
 
 export function fetchProduct(sellerId: number, slug: string, signal?: AbortSignal) {
