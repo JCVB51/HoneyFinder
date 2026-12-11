@@ -1,6 +1,7 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { FlatList, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import { router, useNavigation } from "expo-router";
+import type { BottomTabNavigationProp } from "expo-router/tabs";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fetchSellers, fetchCatalogProducts, type CatalogProduct, type Seller } from "../../api";
 import { Action } from "../../components/Action";
@@ -14,6 +15,8 @@ type Row =
   | { key: string; product: CatalogProduct };
 
 export default function SearchScreen() {
+  const navigation = useNavigation<BottomTabNavigationProp<{ search: undefined }>>();
+  const list = useRef<FlatList<Row>>(null);
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [sellers, setSellers] = useState<Seller[]>([]);
@@ -40,6 +43,15 @@ export default function SearchScreen() {
     void load();
     return () => controller.abort();
   }, [attempt]);
+
+  const clearSearch = useCallback(() => {
+    Keyboard.dismiss();
+    setInput("");
+    setQuery("");
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []);
+
+  useEffect(() => navigation.addListener("tabPress", clearSearch), [navigation, clearSearch]);
 
   function search(value: string) {
     Keyboard.dismiss();
@@ -76,9 +88,19 @@ export default function SearchScreen() {
             style={styles.input}
           />
           <Action label="Search" onPress={() => search(input)} />
+          {(input.length > 0 || query.length > 0) && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              onPress={clearSearch}
+              style={({ pressed }) => [styles.clear, pressed && styles.clearPressed]}
+            >
+              <Text style={styles.clearLabel}>Clear</Text>
+            </Pressable>
+          )}
         </View>
       </View>
-      <FlatList data={rows} keyExtractor={item => item.key} keyboardShouldPersistTaps="handled"
+      <FlatList ref={list} data={rows} keyExtractor={item => item.key} keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View>
@@ -127,5 +149,12 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, minHeight: touchMin, color: colors.text, fontSize: 16,
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.outline,
     borderRadius: radii.control, paddingHorizontal: spacing.md },
+  clear: {
+    minHeight: touchMin, minWidth: touchMin, paddingHorizontal: spacing.md,
+    justifyContent: "center", alignItems: "center",
+    borderWidth: 1, borderColor: colors.outline, borderRadius: radii.control,
+  },
+  clearPressed: { backgroundColor: colors.surface },
+  clearLabel: { color: colors.secondary, fontSize: 15, fontWeight: "600" },
   section: { color: colors.text, fontSize: 17, fontWeight: "600", marginTop: spacing.lg },
 });
