@@ -45,7 +45,7 @@ function SellerHeading({ seller }: { seller: SavedSeller }) {
       </View>
       <Text style={styles.meta}>ZIP {seller.zip} · Approximate map location</Text>
       {saved && (
-        <Pressable accessibilityRole="link" onPress={() => router.navigate("/saved")}
+        <Pressable accessibilityRole="link" onPress={() => router.dismissTo("/saved")}
           style={({ pressed }) => [styles.viewSaved, pressed && styles.dimmed]}>
           <Text style={styles.savedText}>View Saved ›</Text>
         </Pressable>
