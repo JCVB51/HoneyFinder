@@ -97,6 +97,22 @@ function DiscoveryMap({ initialArea, recordRecent }: {
   const [invalidZip, setInvalidZip] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const sellerList = useRef<FlatList<Seller | NearbySeller>>(null);
+  const [rowHighlight, setRowHighlight] = useState<{ id: number } | null>(null);
+  const retryScroll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    if (!rowHighlight || viewMode !== "split") return;
+    const index = sellers.findIndex(seller => seller.id === rowHighlight.id);
+    if (index < 0) return;
+    sellerList.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+    const timer = setTimeout(() => setRowHighlight(null), 1800);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(retryScroll.current);
+    };
+  }, [rowHighlight, sellers, viewMode]);
+
   const [cameraMove, setCameraMove] = useState<{ id: number; stop: CameraStop }>({
     id: 0, stop: { center: BAKERSFIELD, zoom: 9, duration: 0 },
   });
@@ -157,6 +173,7 @@ function DiscoveryMap({ initialArea, recordRecent }: {
 
   function loadArea(area: SearchArea | null) {
     releaseSearchFit();
+    setRowHighlight(null);
     setSellers([]);
     setLocationSellers(null);
     setSelectedId(null);
@@ -185,6 +202,7 @@ function DiscoveryMap({ initialArea, recordRecent }: {
 
   function focusSeller(s: Seller) {
     releaseSearchFit();
+    setRowHighlight(null);
     setSelectedId(s.id);
     const center: [number, number] = [s.lng, s.lat];
     moveCamera({ center, zoom: 12 }, 800);
@@ -198,6 +216,16 @@ function DiscoveryMap({ initialArea, recordRecent }: {
     closePicker();
     focusSeller(s);
     router.push({ pathname: "/sellers/[id]", params: { id: String(s.id) } });
+  }
+
+  function selectMapSeller(seller: Seller) {
+    if (viewMode !== "split") {
+      openSeller(seller);
+      return;
+    }
+    closePicker();
+    setSelectedId(seller.id);
+    setRowHighlight({ id: seller.id });
   }
 
   const showMap = viewMode === "map" || viewMode === "split";
@@ -283,7 +311,7 @@ function DiscoveryMap({ initialArea, recordRecent }: {
                 styles.modeChip,
                 viewMode === mode && styles.modeChipSelected,
               ]}
-              onPress={() => setViewMode(mode)}
+              onPress={() => { setRowHighlight(null); setViewMode(mode); }}
               accessibilityRole="button"
               accessibilityState={{ selected: viewMode === mode }}
               accessibilityLabel={`${mode} view`}
@@ -352,7 +380,7 @@ function DiscoveryMap({ initialArea, recordRecent }: {
                 if (matches.length > 1) {
                   setLocationSellers(matches);
                 } else {
-                  openSeller(pin);
+                  selectMapSeller(pin);
                 }
               }}
             >
@@ -384,7 +412,16 @@ function DiscoveryMap({ initialArea, recordRecent }: {
       {showList ? (
         <View style={[styles.listWrap, viewMode === "list" && styles.listFlex]}>
           <FlatList
+            ref={sellerList}
             data={sellers}
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              // Bring an unmeasured row into the render window, then center it.
+              sellerList.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+              clearTimeout(retryScroll.current);
+              retryScroll.current = setTimeout(() => {
+                sellerList.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+              }, 100);
+            }}
             keyExtractor={(s) => String(s.id)}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={
@@ -407,6 +444,7 @@ function DiscoveryMap({ initialArea, recordRecent }: {
                   style={({ pressed }) => [
                     styles.listItem,
                     selected && styles.listItemSelected,
+                    item.id === rowHighlight?.id && styles.listItemHighlight,
                     pressed && styles.listItemPressed,
                   ]}
                   onPress={() => openSeller(item)}
@@ -450,8 +488,8 @@ function DiscoveryMap({ initialArea, recordRecent }: {
                 renderItem={({ item }) => (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityHint="Opens seller profile"
-                    onPress={() => openSeller(item)}
+                    accessibilityHint={viewMode === "split" ? "Shows this seller in the list" : "Opens seller profile"}
+                    onPress={() => selectMapSeller(item)}
                     style={({ pressed }) => [styles.listItem, pressed && styles.listItemPressed]}
                   >
                     <Text style={[styles.listItemBody, styles.listName]}>{item.name}</Text>
@@ -656,6 +694,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     borderLeftColor: colors.gold,
   },
+  listItemHighlight: { backgroundColor: colors.goldSurface },
   listItemPressed: {
     backgroundColor: colors.raised,
   },
