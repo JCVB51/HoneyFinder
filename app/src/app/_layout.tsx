@@ -1,11 +1,16 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SavedSellersProvider } from "../saved-sellers";
 import { colors } from "../theme";
 
 export const unstable_settings = { anchor: "(tabs)" };
 
 export default function RootLayout() {
+  return <SavedSellersProvider><RootStack /></SavedSellersProvider>;
+}
+
+function RootStack() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />

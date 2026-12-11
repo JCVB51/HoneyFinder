@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
+  Image,
   Linking,
   Pressable,
   StyleSheet,
@@ -15,14 +16,53 @@ import {
   type ProductSummary,
   type Seller,
 } from "../../api";
+import { useSavedSellers, type SavedSeller } from "../../saved-sellers";
 import { Screen } from "../../components/Screen";
 import { StatusBlock } from "../../components/StatusBlock";
 import { colors, radii, spacing, touchMin, typography } from "../../theme";
+
+function SellerHeading({ seller }: { seller: SavedSeller }) {
+  const { sellers, busy, error, toggle, reload } = useSavedSellers();
+  const saved = sellers?.some(row => row.id === seller.id) ?? false;
+  const disabled = sellers === null || busy;
+
+  return (
+    <>
+      <View style={styles.headingRow}>
+        <Text accessibilityRole="header" style={styles.title}>{seller.name}</Text>
+        <Pressable
+          accessibilityRole="togglebutton"
+          accessibilityLabel={`Save ${seller.name}`}
+          accessibilityState={{ checked: saved, disabled }}
+          disabled={disabled}
+          onPress={() => void toggle(seller)}
+          style={({ pressed }) => [styles.bookmark, (pressed || disabled) && styles.dimmed]}
+        >
+          <Image accessible={false} source={require("../../../assets/navigation/saved.png")}
+            style={[styles.bookmarkIcon, saved && styles.savedIcon]} />
+          <Text style={[styles.bookmarkText, saved && styles.savedText]}>{saved ? "Saved" : "Save"}</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.meta}>ZIP {seller.zip} · Approximate map location</Text>
+      {saved && (
+        <Pressable accessibilityRole="link" onPress={() => router.navigate("/saved")}
+          style={({ pressed }) => [styles.viewSaved, pressed && styles.dimmed]}>
+          <Text style={styles.savedText}>View Saved ›</Text>
+        </Pressable>
+      )}
+      {error && (sellers === null
+        ? <StatusBlock error={error} onRetry={reload} />
+        : <Text accessibilityRole="alert" style={styles.saveError}>{error}</Text>)}
+    </>
+  );
+}
 
 export default function SellerProfileScreen() {
   const { id: idParam } = useLocalSearchParams<{ id: string }>();
   const id = Number(idParam);
   const valid = Number.isInteger(id) && id > 0;
+  const { sellers: bookmarks } = useSavedSellers();
+  const savedSummary = bookmarks?.find(row => row.id === id);
 
   const [seller, setSeller] = useState<Seller | null>(null);
   const [disclaimer, setDisclaimer] = useState<string | null>(null);
@@ -89,13 +129,13 @@ export default function SellerProfileScreen() {
         retryLabel="Reload seller"
       />
 
+      {error && !seller && savedSummary && (
+        <View style={styles.hero}><SellerHeading seller={savedSummary} /></View>
+      )}
       {seller && !loading ? (
         <>
           <View style={styles.hero}>
-            <Text style={styles.title}>{seller.name}</Text>
-            <Text style={styles.meta}>
-              ZIP {seller.zip} · Approximate map location
-            </Text>
+            <SellerHeading seller={seller} />
             {seller.description?.trim() ? (
               <Text style={styles.copy}>{seller.description.trim()}</Text>
             ) : (
@@ -190,7 +230,20 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
+  headingRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  bookmark: {
+    minHeight: touchMin, minWidth: touchMin, flexDirection: "row",
+    alignItems: "center", justifyContent: "center", gap: spacing.xs,
+  },
+  bookmarkIcon: { width: 18, height: 18, tintColor: colors.muted },
+  savedIcon: { tintColor: colors.gold },
+  bookmarkText: { color: colors.muted, fontWeight: "500" },
+  savedText: { color: colors.gold, fontWeight: "600" },
+  viewSaved: { alignSelf: "flex-start", minHeight: touchMin, justifyContent: "center" },
+  dimmed: { opacity: 0.6 },
+  saveError: { color: colors.danger },
   title: {
+    flex: 1,
     ...typography.display,
     color: colors.text,
     fontSize: 26,
